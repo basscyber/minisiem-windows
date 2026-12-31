@@ -5,6 +5,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # These packages constrain each other's versions and must move together.
+    groups:
+      socketio-stack:
+        applies-to: version-updates
+        patterns:
+          - flask-socketio
+          - python-socketio
+          - python-engineio
+      socketio-stack-security:
+        applies-to: security-updates
+        patterns:
+          - flask-socketio
+          - python-socketio
+          - python-engineio
   - package-ecosystem: github-actions
     directory: /
     schedule:
