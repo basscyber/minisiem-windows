@@ -59,6 +59,7 @@ flowchart LR
 - **Browser security:** Content Security Policy with nonces, no unsafe-inline script/style policy, and Subresource Integrity for pinned CDN assets.
 - **Input and output handling:** strict API filter validation, bounded pagination/exports, an optional redacted export profile, HTML escaping for dynamic telemetry, and spreadsheet formula neutralization.
 - **Browser regression testing:** Chromium-based hostile API/Socket.IO payload tests execute the production dashboard JavaScript and verify that untrusted values remain inert text.
+- **Browser login testing:** CI starts the demo application and checks sign-in, rejected credentials, the live Socket.IO session, logout and session revocation in Chromium.
 - **Operational safeguards:** deny-by-default administrative API mutations, read-only ACL inspection, read-only retention inventory, and automatic database cleanup disabled.
 - **Supply-chain checks:** pinned dependencies, platform-specific hash-locked installs, Gitleaks secret scanning, Bandit static analysis, pip-audit and frontend SRI verification.
 
