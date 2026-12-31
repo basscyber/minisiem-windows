@@ -8,6 +8,22 @@ from scripts.audit_python_licenses import (
 )
 
 
+ROOT = Path(__file__).resolve().parents[1]
+UPDATE_HINT = "Update licenses/ from the CI license artifacts; see 'Updating this inventory'."
+
+
+def _locked(filename):
+    text = (ROOT / filename).read_text(encoding="utf-8")
+    return {normalize_name(name): version for name, version in parse_lock_text(text)}
+
+
+def _table_rows(path, heading):
+    """Return the body cells of the first table below a level-two heading."""
+    section = path.read_text(encoding="utf-8").split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+    lines = [line for line in section.splitlines() if line.startswith("|")]
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
 class PythonLicenseAuditTests(unittest.TestCase):
     def test_normalize_name_uses_pep_503_separators(self):
         self.assertEqual(normalize_name("Flask_SQLAlchemy"), "flask-sqlalchemy")
@@ -33,7 +49,7 @@ Flask-SocketIO==5.7.0 \\
         root = Path(__file__).resolve().parents[1]
         required = {
             "blinker-1.9.0-MIT.txt": "Copyright 2010 Jason Kirtland",
-            "flask-socketio-5.7.0-MIT.txt": "Copyright (c) 2014 Miguel Grinberg",
+            "flask-socketio-MIT.txt": "Copyright (c) 2014 Miguel Grinberg",
             "pallets-BSD-3-Clause.txt": "Copyright 2010 Pallets",
             "h11-0.16.0-MIT.txt": "Nathaniel J. Smith",
             "itsdangerous-2.2.0-BSD-3-Clause.txt": "Copyright 2011 Pallets",
@@ -69,6 +85,36 @@ Flask-SocketIO==5.7.0 \\
         self.assertIn("9eb73a1f38597a4aa17025d2ae1be3839624c795e985d4f0e9769ce29faca467", index)
         self.assertIn("4ccdaaebc0f44b83720ec0399bb7ab329adce067dd62f73c5535a2dc05628ab2", index)
         self.assertIn("dfa83b3e2709adfcdb838d9ad55823ca674abb780e60563d9dd9544ccbf785e9", index)
+
+    def test_inventory_lists_exactly_the_locked_versions(self):
+        inventory = ROOT / "licenses" / "PYTHON_DEPENDENCY_AUDIT.md"
+        shared = _table_rows(inventory, "Shared runtime packages")
+        specific = _table_rows(inventory, "Platform-specific packages")
+        totals = {row[0]: int(row[1]) for row in _table_rows(inventory, "Environment results")}
+        for platform, lock in (("Linux", "requirements-lock.txt"), ("Windows", "requirements-lock-windows.txt")):
+            with self.subTest(platform=platform):
+                rows = [row[:2] for row in shared] + [row[1:3] for row in specific if row[0] == platform]
+                documented = {normalize_name(name): version for name, version in rows}
+                self.assertEqual(len(documented), len(rows), "a package is listed twice")
+                self.assertEqual(documented, _locked(lock), UPDATE_HINT)
+                self.assertEqual(totals[platform], len(rows), UPDATE_HINT)
+
+    def test_license_file_index_matches_the_locked_versions(self):
+        index = ROOT / "licenses" / "python" / "LICENSE_FILE_INDEX.md"
+        locked = {**_locked("requirements-lock.txt"), **_locked("requirements-lock-windows.txt")}
+        rows = (_table_rows(index, "Legacy License field or classifier-only packages")
+                + _table_rows(index, "SPDX packages with a retained license text"))
+        self.assertGreater(len(rows), 10)
+        for name, version, _evidence, wheel_file, _digest in rows:
+            with self.subTest(package=name):
+                self.assertEqual(version, locked.get(normalize_name(name)), UPDATE_HINT)
+                if wheel_file != "None":
+                    self.assertIn(f"-{version}.dist-info/", wheel_file, UPDATE_HINT)
+
+    def test_license_file_index_lists_every_retained_text(self):
+        index = ROOT / "licenses" / "python" / "LICENSE_FILE_INDEX.md"
+        listed = {row[0].strip("`") for row in _table_rows(index, "Text files retained in this repository")}
+        self.assertEqual(listed, {path.name for path in index.parent.glob("*.txt")})
 
     def test_evidence_classification_does_not_claim_approval(self):
         self.assertEqual(
