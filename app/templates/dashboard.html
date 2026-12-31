@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini-SIEM | Panel local de seguridad</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/fonts/bootstrap-icons.woff2?e34853135f9e39acf64315236852cd5a" as="font" type="font/woff2" crossorigin="anonymous" integrity="sha384-3244+MXg/RYJtpyex6rHizzzKnMvpfOn/NclFlkM8AIgKtYHT8CLQEJx6xyDFEpr">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js" integrity="sha384-Emf5ZVIUiarAdhkgtqK+5/Z5qIvM6QoVrS+qAVtfyZVuD5lIHrac0me485+Antp0" crossorigin="anonymous"></script>
+<script src="https://cdn.socket.io/4.8.4/socket.io.min.js" integrity="sha384-fBrXvbDtHoeKWJ/hcA6M+YGueiDW+h45I7V6F2kD1S8bOkrF9rZYPLVkCR6BLR/1" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon"></div>
+    <div>
+      <div class="siem-inline-e4457d2a">Mini-SIEM</div>
+      <div class="siem-inline-da6f1373">Monitor local de seguridad</div>
+    </div>
+  </div>
+  <div class="topbar-stats">
+    <div class="ts-item"><span class="siem-inline-cd52440e">CPU</span><span class="ts-val siem-inline-49632cf3" id="tb-cpu">0%</span></div>
+    <div class="ts-item"><span class="siem-inline-12e54fbd">RAM</span><span class="ts-val siem-inline-12e54fbd" id="tb-ram">0%</span></div>
+    <div class="ts-item"><span class="siem-inline-a19b960e">v</span><span class="ts-val siem-inline-a19b960e" id="tb-netin">0 KB/s</span></div>
+    <div class="ts-item"><span class="siem-inline-73d7f932">^</span><span class="ts-val siem-inline-73d7f932" id="tb-netout">0 KB/s</span></div>
+    <div class="ts-item"><span class="siem-inline-7c769659"></span><span class="ts-val siem-inline-c0299d97" id="tb-conns">0</span></div>
+  </div>
+  <div class="topbar-right">
+    <div id="mode-badge" class="mode-badge mode-safe" title="Modo de solo lectura"> Safe Mode</div>
+    <div id="sim-indicator" class="siem-inline-95dadc53"> Simulacion activa</div>
+    <div id="connection-dot" class="siem-inline-75611c64" title="WebSocket"></div>
+    <button type="button" class="action-btn siem-inline-855ac488" data-action="logout">Cerrar sesión</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-title">Paneles</div>
+    <div class="sidebar-item active" data-action="show-panel" data-panel="dashboard" data-panel="dashboard"><span class="si-icon"></span>Inicio</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="system" data-panel="system"><span class="si-icon"></span>SO</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="hardware" data-panel="hardware"><span class="si-icon"></span>Hardware</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="network" data-panel="network"><span class="si-icon"></span>Red</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="processes" data-panel="processes"><span class="si-icon"></span>Procesos</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="security" data-panel="security"><span class="si-icon"></span>Seguridad</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Herramientas</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="simulation" data-panel="simulation"><span class="si-icon"></span>Simulacion</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="threads" data-panel="threads"><span class="si-icon"></span>Threads</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="logs" data-panel="logs"><span class="si-icon"></span>Logs</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="reports" data-panel="reports"><span class="si-icon"></span>Reportes</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="notifications" data-panel="notifications"><span class="si-icon"></span>Alertas</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="docs" data-panel="docs"><span class="si-icon"></span>Docs</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Mini-SIEM</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="process-history" data-panel="process-history"><span class="si-icon"></span>Historial Procesos</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="file-activity" data-panel="file-activity"><span class="si-icon"></span>File Activity</div>
+    <div class="sidebar-item" data-action="show-panel" data-panel="thread-inspector" data-panel="thread-inspector"><span class="si-icon"></span>Thread Inspector</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Estado Threads</div>
+    <div id="thread-list-mini" class="siem-inline-56565965">Cargando...</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+<div id="read-only-notice" role="status" aria-live="polite" class="siem-inline-41d79964">
+  <strong>MODO SOLO LECTURA:</strong> consulta y exportación habilitadas. Las acciones de escritura, simulación y terminación de procesos permanecen bloqueadas.
+</div>
+
+<!-- ========== DASHBOARD ========== -->
+<div class="panel active fade-in" id="panel-dashboard">
+  <div class="section-title"><div class="title-icon siem-inline-6dabfe7b"></div>Panel de inicio</div>
+
+  <!-- KPI Row: 4 equal cards -->
+  <div class="pg-grid pg-4 mb-4">
+    <div class="card-glass text-center">
+      <div class="card-title justify-content-center"><i class="bi bi-cpu"></i>CPU</div>
+      <div class="ring-container">
+        <div class="progress-ring"><svg viewBox="0 0 92 92"><circle class="ring-bg" cx="46" cy="46" r="39"/><circle id="ring-cpu" class="ring-fill" cx="46" cy="46" r="39" stroke="var(--accent-blue)" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><div class="ring-value siem-inline-49632cf3" id="cpu-val">0%</div></div>
+        <div class="card-sub" id="cpu-cores">— núcleos</div>
+      </div>
+    </div>
+    <div class="card-glass text-center">
+      <div class="card-title justify-content-center"><i class="bi bi-memory"></i>RAM</div>
+      <div class="ring-container">
+        <div class="progress-ring"><svg viewBox="0 0 92 92"><circle class="ring-bg" cx="46" cy="46" r="39"/><circle id="ring-ram" class="ring-fill" cx="46" cy="46" r="39" stroke="var(--accent-purple)" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><div class="ring-value siem-inline-12e54fbd" id="ram-val">0%</div></div>
+        <div class="card-sub" id="ram-info">— / — GB</div>
+      </div>
+    </div>
+    <div class="card-glass text-center">
+      <div class="card-title justify-content-center"><i class="bi bi-hdd"></i>Disco</div>
+      <div class="ring-container">
+        <div class="progress-ring"><svg viewBox="0 0 92 92"><circle class="ring-bg" cx="46" cy="46" r="39"/><circle id="ring-disk" class="ring-fill" cx="46" cy="46" r="39" stroke="var(--accent-cyan)" stroke-dasharray="245.0" stroke-dashoffset="245.0"/></svg><div class="ring-value siem-inline-a19b960e" id="disk-val">0%</div></div>
+        <div class="card-sub" id="disk-info">— / — GB</div>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-wifi"></i>Actividad de red en tiempo real</div>
+      <div class="net-speed-display">
+        <div class="speed-box"><div class="speed-arrow siem-inline-a19b960e">v</div><div class="speed-val siem-inline-a19b960e" id="dash-net-in-val">0</div><div class="speed-unit" id="dash-net-in-unit">KB/s</div><div class="speed-label">Descarga</div></div>
+        <div class="speed-box"><div class="speed-arrow siem-inline-73d7f932">^</div><div class="speed-val siem-inline-73d7f932" id="dash-net-out-val">0</div><div class="speed-unit" id="dash-net-out-unit">KB/s</div><div class="speed-label">Subida</div></div>
+      </div>
+      <div class="siem-inline-5980e22c"><span id="conn-count" class="siem-inline-a4553d9f">0</span> conexiones activas</div>
+    </div>
+  </div>
+
+  <!-- Charts Row: 2 equal -->
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-graph-up"></i>CPU y RAM — Tiempo Real</div>
+      <div class="chart-container-lg"><canvas id="chart-cpu-ram"></canvas></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-activity"></i>Tráfico de red en tiempo real (KB/s)</div>
+      <div class="chart-container-lg"><canvas id="chart-network"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Info Row: 2 equal -->
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title siem-inline-eb773102"><span><i class="bi bi-bell"></i>Alertas recientes</span><span id="alert-badge" class="badge-status sev-low">0</span></div>
+      <div id="alerts-mini" class="siem-inline-e6c9121e"><div class="empty-state"> Sin alertas</div></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-info-circle"></i>Información del sistema</div>
+      <table class="info-table">
+        <tr><td class="lbl">Host</td><td id="sys-host" class="mono">—</td></tr>
+        <tr><td class="lbl">SO</td><td id="sys-platform" class="mono">—</td></tr>
+        <tr><td class="lbl">Tiempo</td><td id="sys-uptime">—</td></tr>
+        <tr><td class="lbl">Load Avg</td><td id="sys-load" class="mono">—</td></tr>
+        <tr><td class="lbl">Temp</td><td id="sys-temp">No disponible</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Mini-SIEM Widgets Row 1: Recent Events -->
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-clock-history"></i>Eventos Procesos Recientes</div>
+      <div id="w-recent-processes" class="siem-inline-e6c9121e"><div class="empty-state">Cargando...</div></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-file-earmark-text"></i>Eventos Archivos Recientes</div>
+      <div id="w-recent-files" class="siem-inline-e6c9121e"><div class="empty-state">Cargando...</div></div>
+    </div>
+  </div>
+
+  <!-- Mini-SIEM Widgets Row 2: Top Network + Archivos Mas Activos -->
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-bar-chart-line"></i>Top Procesos Red</div>
+      <div id="w-top-network" class="siem-inline-e6c9121e"><div class="empty-state">Cargando...</div></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-files"></i>Archivos Mas Activos</div>
+      <div id="w-active-files" class="siem-inline-e6c9121e"><div class="empty-state">Cargando...</div></div>
+    </div>
+  </div>
+
+  <!-- Mini-SIEM Widgets Row 3: Estadisticas BD -->
+  <div class="card-glass">
+    <div class="card-title"><i class="bi bi-database"></i>Estadisticas BD</div>
+    <div class="pg-grid pg-4 mt-3">
+      <div class="text-center"><div class="siem-inline-88682e76" id="w-db-processes">—</div><div class="siem-inline-fb3d06e3">Registros Procesos</div></div>
+      <div class="text-center"><div class="siem-inline-cb22d45d" id="w-db-files">—</div><div class="siem-inline-fb3d06e3">Eventos Archivos</div></div>
+      <div class="text-center"><div class="siem-inline-55b8f164" id="w-db-connections">—</div><div class="siem-inline-fb3d06e3">Conexiones</div></div>
+      <div class="text-center"><div class="siem-inline-ba8f5f06" id="w-db-size">—</div><div class="siem-inline-fb3d06e3">Tamano BD</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SYSTEM ========== -->
+<div class="panel fade-in" id="panel-system">
+  <div class="section-title"><div class="title-icon siem-inline-6dabfe7b"></div>Monitorización del sistema</div>
+  <div class="pg-grid pg-3 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-cpu"></i>CPU por núcleo</div>
+      <div id="cpu-cores-detail" class="cores-grid"></div>
+      <div class="siem-inline-52fafc12">
+        <div class="hw-spec-row"><span class="hw-label">Frecuencia Actual</span><span class="hw-value" id="cpu-freq-cur">—</span></div>
+        <div class="hw-spec-row"><span class="hw-label">Carga media (1/5/15 min)</span><span class="hw-value" id="sys-load-detail">—</span></div>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-memory"></i>Detalles de memoria RAM</div>
+      <table class="info-table">
+        <tr><td class="lbl">Usado</td><td id="ram-used-detail" class="mono">—</td></tr>
+        <tr><td class="lbl">Disponible</td><td id="ram-avail-detail" class="mono">—</td></tr>
+        <tr><td class="lbl">Buffers</td><td id="ram-buffers-detail" class="mono">—</td></tr>
+        <tr><td class="lbl">Cached</td><td id="ram-cached-detail" class="mono">—</td></tr>
+        <tr><td class="lbl">Total</td><td id="ram-total-detail" class="mono">—</td></tr>
+        <tr><td class="lbl">Swap Usado</td><td id="swap-used-detail" class="mono siem-inline-c0299d97">—</td></tr>
+        <tr><td class="lbl">Swap Total</td><td id="swap-total-detail" class="mono">—</td></tr>
+      </table>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-hdd"></i>Disco — I/O</div>
+      <table class="info-table">
+        <tr><td class="lbl">Lectura/s</td><td id="disk-read" class="mono siem-inline-a19b960e">0 MB/s</td></tr>
+        <tr><td class="lbl">Escritura/s</td><td id="disk-write" class="mono siem-inline-83507735">0 MB/s</td></tr>
+        <tr><td class="lbl">Usado</td><td id="disk-used-sys" class="mono">—</td></tr>
+        <tr><td class="lbl">Libre</td><td id="disk-free-sys" class="mono">—</td></tr>
+        <tr><td class="lbl">Total</td><td id="disk-total-sys" class="mono">—</td></tr>
+      </table>
+      <div id="all-disks" class="siem-inline-acf76f18"></div>
+    </div>
+  </div>
+  <div class="card-glass">
+    <div class="card-title"><i class="bi bi-graph-up"></i>Grafico CPU Detallado</div>
+    <div class="chart-container-lg"><canvas id="chart-cpu-detail"></canvas></div>
+  </div>
+</div>
+
+<!-- ========== HARDWARE ========== -->
+<div class="panel fade-in" id="panel-hardware">
+  <div class="section-title"><div class="title-icon siem-inline-5ac2e403"></div>Información de hardware</div>
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title siem-inline-49632cf3"><i class="bi bi-cpu-fill"></i>CPU (CPU)</div>
+      <div id="hw-cpu"></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title siem-inline-12e54fbd"><i class="bi bi-memory"></i>RAM (RAM)</div>
+      <div id="hw-ram"></div>
+    </div>
+  </div>
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title siem-inline-a19b960e"><i class="bi bi-pc-display"></i>Sistema Operativo</div>
+      <div id="hw-os"></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title siem-inline-73d7f932"><i class="bi bi-router-fill"></i>Interfaces de red</div>
+      <div id="hw-net" class="siem-inline-678f9c1d"></div>
+    </div>
+  </div>
+  <div class="card-glass">
+    <div class="card-title siem-inline-83507735"><i class="bi bi-hdd-fill"></i>Discos Duros</div>
+    <div id="hw-disks"></div>
+  </div>
+</div>
+
+<!-- ========== NETWORK ========== -->
+<div class="panel fade-in" id="panel-network">
+  <div class="section-title"><div class="title-icon siem-inline-3890dfce"></div>Monitorización de red</div>
+
+  <!-- Speed + totals + mini chart -->
+  <div class="card-glass mb-4">
+    <div class="card-title"><i class="bi bi-speedometer2"></i>Velocidad de red en tiempo real</div>
+    <div class="pg-grid pg-3 siem-inline-35b86b0e">
+      <div class="net-speed-display siem-inline-82aac9d9">
+        <div class="speed-box"><div class="speed-arrow siem-inline-a19b960e">v</div><div class="speed-val siem-inline-a19b960e" id="net-in-val">0</div><div class="speed-unit" id="net-in-unit">KB/s</div><div class="speed-label">Descarga</div></div>
+        <div class="speed-box"><div class="speed-arrow siem-inline-73d7f932">^</div><div class="speed-val siem-inline-73d7f932" id="net-out-val">0</div><div class="speed-unit" id="net-out-unit">KB/s</div><div class="speed-label">Subida</div></div>
+      </div>
+      <table class="info-table">
+        <tr><td class="lbl">Total recibido</td><td id="net-total-in" class="mono siem-inline-a19b960e">—</td></tr>
+        <tr><td class="lbl">Total enviado</td><td id="net-total-out" class="mono siem-inline-73d7f932">—</td></tr>
+        <tr><td class="lbl">Conexiones Activas</td><td id="net-conn-count2" class="mono siem-inline-c0299d97">—</td></tr>
+      </table>
+      <div class="chart-container siem-inline-98b306a2"><canvas id="chart-net-mini"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Top stats: 3 equal -->
+  <div class="pg-grid pg-3 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-diagram-3"></i>Top IPs</div>
+      <div id="top-ips" class="siem-inline-355e4ccf"></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-ethernet"></i>Top Puertos</div>
+      <div id="top-ports" class="siem-inline-355e4ccf"></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-bezier"></i>Protocolos</div>
+      <div id="top-protocols" class="siem-inline-355e4ccf"></div>
+      <div class="chart-container siem-inline-00dc7bca"><canvas id="chart-protocols"></canvas></div>
+    </div>
+  </div>
+
+  <!-- MAC Addresses -->
+  <div class="card-glass mb-4">
+    <div class="card-title siem-inline-eb773102">
+      <span><i class="bi bi-router"></i>Direcciones MAC de las interfaces de red</span>
+      <span class="siem-inline-1808613f">Bloqueadas: <span id="mac-blacklist-count" class="siem-inline-39b98f86">0</span></span>
+    </div>
+    <div class="pg-grid pg-2 mt-3">
+      <div id="mac-interfaces-table"></div>
+      <div class="siem-inline-a4d8b8ad">
+        <div class="siem-inline-3491fa2e"> Bloquear MAC Address</div>
+        <div class="siem-inline-94f0048b">
+          <input type="text" id="mac-block-input" placeholder="XX:XX:XX:XX:XX:XX" class="siem-inline-175fee5f">
+          <button data-action="block-mac-input" class="action-btn danger siem-inline-d08d5d9f">Bloquear</button>
+        </div>
+        <div id="mac-blacklist-list" class="siem-inline-c6828ca2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conexiones Table -->
+  <div class="card-glass">
+    <div class="card-title siem-inline-bb066d0e">
+      <span><i class="bi bi-list-ul"></i>Conexiones Activas</span>
+      <input type="text" id="conn-search" placeholder="Buscar IP o proceso..." class="siem-inline-cd681060">
+    </div>
+    <div class="siem-inline-df46ad85">
+      <table class="data-table">
+        <thead><tr><th>Protocolo</th><th>IP Local</th><th>Puerto Local</th><th>IP Remota</th><th>Puerto Remoto</th><th>Estado</th><th>Proceso</th></tr></thead>
+        <tbody id="connections-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PROCESSES ========== -->
+<div class="panel fade-in" id="panel-processes">
+  <div class="section-title"><div class="title-icon siem-inline-5ac2e403"></div>Monitorización de procesos</div>
+  <div class="card-glass">
+    <div class="card-title siem-inline-bb066d0e">
+      <span><i class="bi bi-gear-wide"></i>Procesos actuales</span>
+      <div class="siem-inline-fc8a4fd4">
+        <input type="text" id="proc-search" placeholder="Buscar proceso..." data-input-action="filter-processes" class="siem-inline-1bbb9301">
+        <select id="proc-sort" data-change-action="render-processes" class="siem-inline-bd608683">
+          <option value="cpu">Ordenar: CPU v</option>
+          <option value="ram">Ordenar: RAM v</option>
+          <option value="net_recv">Ordenar: Descarga v</option>
+          <option value="net_sent">Ordenar: Subida v</option>
+          <option value="net_total">Ordenar: Red v</option>
+        </select>
+        <div class="siem-inline-79ec22d6">Total: <span id="proc-count">0</span></div>
+      </div>
+    </div>
+    <div id="kill-confirm" class="siem-inline-35731aa8">
+      <div class="siem-inline-2b9de53f">Confirmar finalización del proceso</div>
+      <div id="kill-confirm-msg" class="siem-inline-bbca8010"></div>
+      <div class="siem-inline-517ff52f">
+        <button data-action="confirm-kill" data-force="false" class="action-btn danger"> Terminar (SIGTERM)</button>
+        <button data-action="confirm-kill" data-force="true" class="siem-inline-53b1af53"> Forzar (SIGKILL)</button>
+        <button data-action="cancel-kill" class="action-btn">Cancelar</button>
+      </div>
+    </div>
+    <div class="siem-inline-ffed5c6f">
+      <table class="data-table">
+        <thead><tr><th>PID</th><th>Nombre</th><th>CPU %</th><th>RAM %</th><th class="siem-inline-a19b960e">v KB/s</th><th class="siem-inline-73d7f932">^ KB/s</th><th>Conexiones</th><th>Estado</th><th>Usuario</th><th>Tiempo</th><th>Acción</th></tr></thead>
+        <tbody id="processes-table"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SECURITY ========== -->
+<div class="panel fade-in" id="panel-security">
+  <div class="section-title"><div class="title-icon siem-inline-5ff5a9a1"></div>Panel de seguridad</div>
+
+  <!-- 4 equal stat cards -->
+  <div class="pg-grid pg-4 mb-4">
+    <div class="card-glass text-center">
+      <div class="siem-inline-a11a43ae" id="sec-total-alerts">0</div>
+      <div class="siem-inline-48adb682">Total Alertas</div>
+    </div>
+    <div class="card-glass text-center">
+      <div class="siem-inline-7fdc5ed5" id="sec-blacklist-count">0</div>
+      <div class="siem-inline-48adb682">IPs Bloqueadas</div>
+    </div>
+    <div class="card-glass text-center">
+      <div class="siem-inline-79a5dab7" id="sec-suspicious-count">0</div>
+      <div class="siem-inline-48adb682">IPs Sospechosas</div>
+    </div>
+    <div class="card-glass text-center">
+      <div class="siem-inline-32463852" id="sec-whitelist-count">0</div>
+      <div class="siem-inline-48adb682">IPs Permitidas</div>
+    </div>
+  </div>
+
+  <!-- Alerts + Lists: 2 equal cols -->
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title siem-inline-eb773102">
+        <span><i class="bi bi-exclamation-triangle"></i>Alertas de seguridad</span>
+        <button data-action="clear-all-alerts" class="action-btn danger siem-inline-ba5ed9f9">Limpiar Todo</button>
+      </div>
+      <div id="security-alerts" class="siem-inline-09562767"></div>
+    </div>
+    <div class="siem-inline-c105e240">
+      <div class="card-glass siem-inline-2d4903cb">
+        <div class="card-title siem-inline-cd52440e"><i class="bi bi-slash-circle"></i>Lista interna de IP (sin bloqueo de red)</div>
+        <div class="siem-inline-744ae8a1">
+          <input type="text" id="blacklist-input" placeholder="Introducir dirección IP…" class="siem-inline-ae768e57">
+          <input type="text" id="blacklist-reason" placeholder="Motivo" class="siem-inline-8658a725">
+          <button data-action="add-to-blacklist" class="action-btn danger siem-inline-f0e45aa9">Bloquear</button>
+        </div>
+        <div id="blacklist-items" class="siem-inline-3cbf89cc"></div>
+      </div>
+      <div class="card-glass siem-inline-2d4903cb">
+        <div class="card-title siem-inline-73d7f932"><i class="bi bi-check-circle"></i>Lista Permitidos (IPs)</div>
+        <div class="siem-inline-744ae8a1">
+          <input type="text" id="whitelist-input" placeholder="IP a permitir..." class="siem-inline-ae768e57">
+          <button data-action="add-to-whitelist" class="action-btn success siem-inline-f0e45aa9">Permitir</button>
+        </div>
+        <div id="whitelist-items" class="siem-inline-3cbf89cc"></div>
+      </div>
+      <div class="card-glass siem-inline-2d4903cb">
+        <div class="card-title siem-inline-c0299d97"><i class="bi bi-eye"></i>IPs Sospechosas</div>
+        <div id="suspicious-items" class="siem-inline-3cbf89cc"><div class="empty-state">Sin  IPs Sospechosas</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls: 3 equal -->
+  <div class="pg-grid pg-3">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-shield-check"></i>Config Deteccion</div>
+      <div class="module-toggle"><span>Detectar Port Scanning</span><label class="toggle-switch"><input type="checkbox" id="detect-portscan" checked data-change-action="security-setting" data-setting="detect_port_scan"><span class="toggle-slider"></span></label></div>
+      <div class="module-toggle"><span>Detectar Brute Force</span><label class="toggle-switch"><input type="checkbox" id="detect-bruteforce" checked data-change-action="security-setting" data-setting="detect_brute_force"><span class="toggle-slider"></span></label></div>
+      <div class="module-toggle"><span>Detectar Picos Trafico</span><label class="toggle-switch"><input type="checkbox" id="detect-spikes" checked data-change-action="security-setting" data-setting="detect_traffic_spikes"><span class="toggle-slider"></span></label></div>
+      <div class="module-toggle"><span>Alertas Tiempo Real</span><label class="toggle-switch"><input type="checkbox" id="detect-realtime" checked data-change-action="security-setting" data-setting="detect_realtime"><span class="toggle-slider"></span></label></div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-tools"></i>Herramientas rápidas</div>
+      <div class="siem-inline-746a90b5">
+        <button data-action="clear-all-alerts" class="action-btn danger"><i class="bi bi-trash"></i>Borrar todas las alertas</button>
+        <button data-action="clear-suspicious-all" class="action-btn siem-inline-96ecca7c"><i class="bi bi-eraser"></i>Limpiar IPs Sospechosas</button>
+        <button data-action="export-security-log" class="action-btn success"><i class="bi bi-download"></i>Exportar registro de seguridad</button>
+        <button data-action="refresh-security-lists" class="action-btn"><i class="bi bi-arrow-clockwise"></i>Actualizar Listas</button>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-bar-chart"></i>Stats por Tipo</div>
+      <div id="alert-type-stats" class="siem-inline-355e4ccf"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SIMULATION ========== -->
+<div class="panel fade-in" id="panel-simulation">
+  <div class="section-title"><div class="title-icon siem-inline-dfad59f0"></div>Simulación educativa</div>
+  <div class="sim-warning"><span class="siem-inline-877ba0aa"></span><div><strong>Advertencia:</strong> Simulación educativa de uso local. Puede aumentar el uso de CPU y memoria y modificar las métricas mostradas. Los datos simulados no deben utilizarse como evidencia de actividad real. <strong>Solo para pruebas locales</strong></div></div>
+  <div class="pg-grid pg-2">
+    <div class="sim-card">
+      <h6 class="siem-inline-8d28732c">Controles de simulación</h6>
+      <div class="siem-inline-dcf0bf30">
+        <label class="siem-inline-04d14c3a">Intensidad:</label>
+        <div class="siem-inline-dcf77164">
+          <button class="intensity-btn active" id="int-low" data-action="set-intensity" data-level="low">Baja</button>
+          <button class="intensity-btn" id="int-medium" data-action="set-intensity" data-level="medium">Media</button>
+          <button class="intensity-btn" id="int-high" data-action="set-intensity" data-level="high">Alta</button>
+        </div>
+      </div>
+      <div class="siem-inline-1ff61631">
+        <label class="siem-inline-04d14c3a">Modulos:</label>
+        <div class="module-toggle"><span> Sim CPU</span><label class="toggle-switch"><input type="checkbox" id="mod-cpu"><span class="toggle-slider"></span></label></div>
+        <div class="module-toggle"><span> Sim RAM</span><label class="toggle-switch"><input type="checkbox" id="mod-ram"><span class="toggle-slider"></span></label></div>
+        <div class="module-toggle"><span>Simular métricas de red</span><label class="toggle-switch"><input type="checkbox" id="mod-network"><span class="toggle-slider"></span></label></div>
+        <div class="module-toggle"><span>Simular conexiones</span><label class="toggle-switch"><input type="checkbox" id="mod-connections"><span class="toggle-slider"></span></label></div>
+        <div class="module-toggle"><span> Rate Requests</span><label class="toggle-switch"><input type="checkbox" id="mod-requests"><span class="toggle-slider"></span></label></div>
+      </div>
+      <div class="siem-inline-b9d7ec7a">
+        <button data-action="start-simulation" class="siem-inline-f2114f00">▶ Iniciar</button>
+        <button data-action="stop-simulation" class="siem-inline-097b5612">■ Detener</button>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-graph-up"></i>Impacto Sim — Tiempo Real</div>
+      <div class="chart-container-lg"><canvas id="chart-sim"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== THREADS ========== -->
+<div class="panel fade-in" id="panel-threads">
+  <div class="section-title"><div class="title-icon siem-inline-6dabfe7b"></div>Hilos y sincronización</div>
+  <div class="pg-grid pg-2 mb-4">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-shield-lock"></i>Modo Sincronizacion</div>
+      <div class="siem-inline-6668f034">
+        <div id="sync-mode-display" class="siem-inline-f78d9d70"> Safe Mode</div>
+        <button data-action="toggle-sync-mode" class="action-btn">Cambiar Modo</button>
+      </div>
+      <p class="siem-inline-762d3ebd">
+        <strong class="siem-inline-73d7f932">Modo con bloqueos:</strong> Utiliza threading.RLock() para coordinar el acceso a los recursos compartidos.<br>
+        <strong class="siem-inline-cd52440e">Modo sin bloqueos:</strong> Demostración educativa de acceso concurrente sin sincronización. No utilizar para supervisión real.
+      </p>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-exclamation-octagon"></i>Stats Race Conditions</div>
+      <div class="race-stat"><span>Race Conditions</span><span class="race-val siem-inline-cd52440e" id="rc-race">0</span></div>
+      <div class="race-stat"><span>Corrupciones Datos</span><span class="race-val siem-inline-83507735" id="rc-corrupt">0</span></div>
+      <div class="race-stat"><span>Updates Perdidos</span><span class="race-val siem-inline-c0299d97" id="rc-lost">0</span></div>
+      <div class="siem-inline-279df9cd" id="rc-last-event">Ultimo evento: ninguno</div>
+    </div>
+  </div>
+  <div class="pg-grid pg-3" id="thread-cards"></div>
+</div>
+
+<!-- ========== PROCESS HISTORY (Mini-SIEM) ========== -->
+<div class="panel fade-in" id="panel-process-history">
+  <div class="section-title"><div class="title-icon siem-inline-6dabfe7b"></div>Historial Procesos</div>
+
+  <div class="pg-grid pg-4 mb-4">
+    <div class="card-glass text-center"><div class="siem-inline-da823131" id="ph-active">0</div><div class="siem-inline-d34b1116">Active Processes</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-ae6ece1a" id="ph-today">0</div><div class="siem-inline-d34b1116">Recorded Today</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-10a25a41" id="ph-total">0</div><div class="siem-inline-d34b1116">Total Records</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-f37069d8" id="ph-conns">0</div><div class="siem-inline-d34b1116">Total Conexiones</div></div>
+  </div>
+  <div class="pg-grid pg-3 mb-4">
+    <div class="card-glass text-center"><div class="siem-inline-2e4e0e30" id="ph-upload">0 B</div><div class="siem-inline-d34b1116">^ Total Upload</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-65b2f9c4" id="ph-download">0 B</div><div class="siem-inline-d34b1116">v Total Download</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-36057801" id="ph-ips">0</div><div class="siem-inline-d34b1116">Unique Remote IPs</div></div>
+  </div>
+
+  <div class="card-glass mb-4">
+    <div class="card-title siem-inline-1a2aa64d">
+      <i class="bi bi-funnel"></i>
+      <input type="text" id="ph-f-name" placeholder="Process Name..." class="siem-inline-afc9ddfe">
+      <input type="number" id="ph-f-pid" placeholder="PID" class="siem-inline-da80b0b1">
+      <select id="ph-f-status" class="siem-inline-3d7075b1">
+        <option value="all">All</option>
+        <option value="active">Active Only</option>
+        <option value="finished">Finished Only</option>
+      </select>
+      <input type="datetime-local" id="ph-f-start" class="siem-inline-a9d2b6ad">
+      <input type="datetime-local" id="ph-f-end" class="siem-inline-a9d2b6ad">
+      <button data-action="ph-apply-filters" class="action-btn success siem-inline-196a8976">Aplicar filtros</button>
+      <button data-action="ph-reset-filters" class="action-btn siem-inline-196a8976">Restablecer filtros</button>
+      <span class="siem-inline-6c769cae">
+        <a href="/export/processes/all?format=csv" class="action-btn siem-inline-fd52aee9">CSV</a>
+        <a href="/export/processes/all?format=xlsx" class="action-btn siem-inline-fd52aee9">XLSX</a>
+        <a href="/export/processes/all?format=json" class="action-btn siem-inline-fd52aee9">JSON</a>
+        <a href="/export/processes/all?format=pdf" class="action-btn siem-inline-fd52aee9">PDF</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <div class="siem-inline-0b853a1b">
+      <table class="data-table">
+        <thead><tr><th>Process</th><th>PID</th><th>Start</th><th>End</th><th>Duration</th><th>^ Upload</th><th>v Download</th><th>Conns</th><th>IPs</th><th>Status</th></tr></thead>
+        <tbody id="ph-table"></tbody>
+      </table>
+    </div>
+    <div class="siem-inline-e1a7a2a6">
+      <div class="siem-inline-2bf187b3" id="ph-page-info">—</div>
+      <div class="siem-inline-517ff52f">
+        <button data-action="ph-prev-page" class="action-btn siem-inline-f0e45aa9">Anterior</button>
+        <button data-action="ph-next-page" class="action-btn siem-inline-f0e45aa9">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Process Details Modal -->
+<div id="ph-modal" class="siem-inline-af017052" data-backdrop-close="ph">
+  <div class="card-glass siem-inline-58a7b44d">
+    <div class="card-title siem-inline-eb773102">
+      <span><i class="bi bi-info-circle"></i>Process Details</span>
+      <button data-action="ph-close-modal" class="action-btn siem-inline-014bc3a1"></button>
+    </div>
+    <div id="ph-modal-body" class="siem-inline-acf76f18"></div>
+  </div>
+</div>
+
+<!-- ========== FILE ACTIVITY (Mini-SIEM) ========== -->
+<div class="panel fade-in" id="panel-file-activity">
+  <div class="section-title"><div class="title-icon siem-inline-5625270f"></div>File Activity</div>
+
+  <div class="pg-grid pg-3 mb-4">
+    <div class="card-glass text-center"><div class="siem-inline-10a25a41" id="fa-total">0</div><div class="siem-inline-d34b1116">Total Events</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-ae6ece1a" id="fa-reads">0</div><div class="siem-inline-d34b1116">Reads</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-da823131" id="fa-writes">0</div><div class="siem-inline-d34b1116">Writes</div></div>
+  </div>
+  <div class="pg-grid pg-3 mb-4">
+    <div class="card-glass text-center"><div class="siem-inline-3668a5cb" id="fa-creates">0</div><div class="siem-inline-d34b1116">Creates</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-803bdd71" id="fa-deletes">0</div><div class="siem-inline-d34b1116">Deletes</div></div>
+    <div class="card-glass text-center"><div class="siem-inline-f630d67a" id="fa-renames">0</div><div class="siem-inline-d34b1116">Renames</div></div>
+  </div>
+
+  <div class="card-glass mb-4">
+    <div class="card-title siem-inline-1a2aa64d">
+      <i class="bi bi-funnel"></i>
+      <select id="fa-f-op" class="siem-inline-3d7075b1">
+        <option value="">All Operations</option>
+        <option value="read">READ</option>
+        <option value="write">WRITE</option>
+        <option value="create">CREATE</option>
+        <option value="delete">DELETE</option>
+        <option value="rename">RENAME</option>
+      </select>
+      <input type="text" id="fa-f-process" placeholder="Process Name..." class="siem-inline-d31f35bf">
+      <input type="number" id="fa-f-pid" placeholder="PID" class="siem-inline-da80b0b1">
+      <input type="text" id="fa-f-file" placeholder="File Name..." class="siem-inline-d31f35bf">
+      <button data-action="fa-apply-filters" class="action-btn success siem-inline-196a8976">Aplicar filtros</button>
+      <button data-action="fa-reset-filters" class="action-btn siem-inline-196a8976">Restablecer filtros</button>
+      <span class="siem-inline-6c769cae">
+        <a href="/export/files/events?format=csv" class="action-btn siem-inline-fd52aee9">CSV</a>
+        <a href="/export/files/events?format=xlsx" class="action-btn siem-inline-fd52aee9">XLSX</a>
+        <a href="/export/files/events?format=json" class="action-btn siem-inline-fd52aee9">JSON</a>
+        <a href="/export/files/events?format=pdf" class="action-btn siem-inline-fd52aee9">PDF</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card-glass">
+    <div class="siem-inline-0b853a1b">
+      <table class="data-table">
+        <thead><tr><th>Timestamp</th><th>Process</th><th>PID</th><th>Operation</th><th>File Path</th><th>User</th></tr></thead>
+        <tbody id="fa-table"></tbody>
+      </table>
+    </div>
+    <div class="siem-inline-e1a7a2a6">
+      <div class="siem-inline-2bf187b3" id="fa-page-info">—</div>
+      <div class="siem-inline-517ff52f">
+        <button data-action="fa-prev-page" class="action-btn siem-inline-f0e45aa9">Anterior</button>
+        <button data-action="fa-next-page" class="action-btn siem-inline-f0e45aa9">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- File Event Details Modal -->
+<div id="fa-modal" class="siem-inline-af017052" data-backdrop-close="fa">
+  <div class="card-glass siem-inline-58a7b44d">
+    <div class="card-title siem-inline-eb773102">
+      <span><i class="bi bi-file-earmark-text"></i>File Event Details</span>
+      <button data-action="fa-close-modal" class="action-btn siem-inline-014bc3a1"></button>
+    </div>
+    <div id="fa-modal-body" class="siem-inline-acf76f18"></div>
+  </div>
+</div>
+
+<!-- ========== THREAD INSPECTOR (Mini-SIEM) ========== -->
+<div class="panel fade-in" id="panel-thread-inspector">
+  <div class="section-title"><div class="title-icon siem-inline-5ac2e403"></div>Thread Inspector</div>
+  <div class="pg-grid pg-2" id="ti-cards"></div>
+</div>
+
+<!-- ========== LOGS ========== -->
+<div class="panel fade-in" id="panel-logs">
+  <div class="section-title"><div class="title-icon siem-inline-5625270f"></div>Registros en tiempo real</div>
+  <div class="card-glass">
+    <div class="siem-inline-758cd055">
+      <select id="log-category" data-change-action="filter-logs" class="siem-inline-cb891164">
+        <option value="all">Todas las categorías</option>
+        <option value="system">SO</option>
+        <option value="network">Red</option>
+        <option value="security">Seguridad</option>
+        <option value="simulation">Simulación</option>
+        <option value="thread">Threads</option>
+      </select>
+      <select id="log-level" data-change-action="filter-logs" class="siem-inline-cb891164">
+        <option value="all">Todos los niveles</option>
+        <option value="INFO">INFO</option>
+        <option value="WARNING">WARNING</option>
+        <option value="ERROR">ERROR</option>
+      </select>
+      <button data-action="clear-logs-display" class="action-btn danger siem-inline-196a8976">Limpiar vista</button>
+      <button data-action="download-logs" class="action-btn success siem-inline-196a8976">Descargar CSV</button>
+    </div>
+    <div class="log-console" id="log-console"></div>
+  </div>
+</div>
+
+<!-- ========== REPORTS ========== -->
+<div class="panel fade-in" id="panel-reports">
+  <div class="section-title"><div class="title-icon siem-inline-2b779d8f"></div>Informes y exportaciones</div>
+  <div class="pg-grid pg-3">
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-filetype-csv"></i>Informes CSV</div>
+      <div class="siem-inline-b41caec8">
+        <a href="/reports/csv/system" class="report-link siem-inline-0a009e6c">Descargar informe del sistema</a>
+        <a href="/reports/csv/processes" class="report-link siem-inline-0a009e6c">Descargar informe de procesos</a>
+        <a href="/reports/csv/security" class="report-link siem-inline-0a009e6c">Descargar informe de seguridad</a>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-filetype-xlsx"></i>Informes Excel</div>
+      <div class="siem-inline-b41caec8">
+        <a href="/reports/excel/full" class="report-link siem-inline-02371999">Descargar informe completo</a>
+      </div>
+    </div>
+    <div class="card-glass">
+      <div class="card-title"><i class="bi bi-filetype-pdf"></i>Informes PDF</div>
+      <div class="siem-inline-b41caec8">
+        <a href="/reports/pdf/system" class="report-link siem-inline-80ff855c">Descargar informe del sistema en PDF</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== NOTIFICATIONS ========== -->
+<div class="panel fade-in" id="panel-notifications">
+  <div class="section-title"><div class="title-icon siem-inline-2b779d8f"></div>Configuración de alertas sonoras</div>
+  <div id="notif-status-bar" class="siem-inline-5ddd365f">
+    <div id="notif-status-dot" class="siem-inline-7cf6121d"></div>
+    <span id="notif-status-text" class="siem-inline-710fb413">Alertas sonoras activadas</span>
+    <span class="siem-inline-0941ee44" id="notif-next-text">Próxima alerta en — s</span>
+    <button data-action="test-sound" class="siem-inline-6526cbc6">▶ Probar sonido</button>
+  </div>
+  <div class="pg-grid pg-2">
+    <div class="card-glass">
+      <div class="card-title siem-inline-c0299d97"><i class="bi bi-bell-fill"></i>Alertas periódicas</div>
+      <div class="module-toggle siem-inline-355e4ccf">
+        <div><div class="siem-inline-f94b6b05">Activar alertas sonoras</div><div class="siem-inline-e2cc7a2d">Reproducir un sonido periódicamente de forma automática</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="notif-enabled" data-change-action="save-notif-settings"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="siem-inline-d06785ec">
+        <label class="siem-inline-22d625d1">Intervalo: <span id="notif-interval-display" class="siem-inline-4eb47a4f">30 s</span></label>
+        <input type="range" id="notif-interval" min="5" max="300" step="5" value="30" data-input-action="notification-slider" data-display-id="notif-interval-display" data-suffix=" s" data-format="integer" data-save="true" class="siem-inline-ad397455">
+        <div class="siem-inline-54067562"><span>5 s</span><span>1 min</span><span>5 min</span></div>
+      </div>
+      <div class="siem-inline-d06785ec">
+        <label class="siem-inline-22d625d1">Duración del sonido: <span id="notif-duration-display" class="siem-inline-79abb54e">1.0 s</span></label>
+        <input type="range" id="notif-duration" min="0.1" max="5" step="0.1" value="1.0" data-input-action="notification-slider" data-display-id="notif-duration-display" data-suffix=" s" data-format="decimal" data-save="true" class="siem-inline-8dc6b1b4">
+      </div>
+      <div class="siem-inline-d06785ec">
+        <label class="siem-inline-04d14c3a">Tipo de sonido:</label>
+        <div class="siem-inline-ba2d4178">
+          <button class="intensity-btn active" id="snd-beep" data-action="set-sound-type" data-sound="beep">Pitido</button>
+          <button class="intensity-btn" id="snd-ping" data-action="set-sound-type" data-sound="ping">Tono</button>
+          <button class="intensity-btn" id="snd-pulse" data-action="set-sound-type" data-sound="pulse">Pulso</button>
+          <button class="intensity-btn" id="snd-alarm" data-action="set-sound-type" data-sound="alarm">Alarma</button>
+        </div>
+      </div>
+      <div class="siem-inline-d06785ec">
+        <label class="siem-inline-22d625d1">Volumen: <span id="notif-vol-display" class="siem-inline-c6db4292">70%</span></label>
+        <input type="range" id="notif-volume" min="0" max="100" step="5" value="70" data-input-action="notification-slider" data-display-id="notif-vol-display" data-suffix="%" data-format="integer" class="siem-inline-372bd878">
+      </div>
+    </div>
+    <div class="siem-inline-c105e240">
+      <div class="card-glass siem-inline-2d4903cb">
+        <div class="card-title siem-inline-cd52440e"><i class="bi bi-exclamation-triangle-fill"></i>Advertencia de modo sin bloqueos</div>
+        <div class="module-toggle siem-inline-355e4ccf">
+          <div><div class="siem-inline-f94b6b05">Activar advertencia de modo sin bloqueos</div><div class="siem-inline-e2cc7a2d">Reproducir un sonido al activar el modo sin bloqueos</div></div>
+          <label class="toggle-switch"><input type="checkbox" id="notif-unsafe-enabled" checked data-change-action="save-notif-settings"><span class="toggle-slider"></span></label>
+        </div>
+        <div class="siem-inline-d06785ec">
+          <label class="siem-inline-22d625d1">Duración de la advertencia: <span id="notif-unsafe-dur-display" class="siem-inline-3169e34e">5.0 s</span></label>
+          <input type="range" id="notif-unsafe-duration" min="0.5" max="30" step="0.5" value="5.0" data-input-action="notification-slider" data-display-id="notif-unsafe-dur-display" data-suffix=" s" data-format="decimal" data-save="true" class="siem-inline-dd28607c">
+        </div>
+        <div class="siem-inline-dcae963e">
+          <div class="siem-inline-d9d66ca5">Vista previa de la advertencia:</div>
+          <div class="siem-inline-da5dbb68">
+            <span class="siem-inline-e4e19654"></span>
+            <div><div class="siem-inline-34c89169">Advertencia: modo sin bloqueos activado</div><div class="siem-inline-e2cc7a2d">Demostración educativa sin sincronización; no utilizar para supervisión real.</div></div>
+          </div>
+        </div>
+        <button data-action="test-unsafe-warning" class="siem-inline-fa5ac39a">Probar advertencia</button>
+      </div>
+      <div class="card-glass siem-inline-3e29b1af">
+        <div class="card-title"><i class="bi bi-clock-history"></i>Historial de alertas recientes</div>
+        <div id="notif-log" class="siem-inline-3285129e"></div>
+      </div>
+    </div>
+  </div>
+  <div id="unsafe-mode-overlay" class="siem-inline-122e79d8"></div>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</div>
+
+<!-- ========== DOCS ========== -->
+<div class="panel fade-in" id="panel-docs">
+  <div class="section-title"><div class="title-icon siem-inline-5ac2e403"></div>Documentación del programa</div>
+  <div class="pg-grid pg-2">
+    <div class="card-glass">
+      <div class="doc-section"><h3>Acerca del programa</h3><p>Aplicación local basada en Python y Flask que muestra métricas del sistema, procesos, conexiones de red y cambios observados en las carpetas configuradas. Las alertas son heurísticas y el tráfico atribuido a procesos es estimado.</p></div>
+      <div class="doc-section"><h3>Arquitectura de hilos</h3><p>MetricsThread, NetworkThread y ProcessThread recolectan datos; SecurityThread los analiza y SimulationThread permite pruebas educativas. ProcessHistoryThread y FileMonitorThread registran historial y cambios de archivos. BroadcastThread transmite actualizaciones al dashboard.</p></div>
+      <div class="doc-section"><h3>Modos de sincronización</h3><p><strong class="siem-inline-73d7f932">Con bloqueos:</strong> Coordina accesos al estado compartido mediante threading.RLock().<br><strong class="siem-inline-cd52440e">Sin bloqueos:</strong> Demostración educativa de acceso concurrente sin sincronización; no utilizar para supervisión real.</p></div>
+    </div>
+    <div class="card-glass">
+      <div class="doc-section"><h3>Ejemplo de hilo con bloqueo</h3><div class="code-block">import threading
+lock = threading.RLock()
+shared = {"cpu": 0}
+
+def safe_update():
+    with lock:  # Sección protegida por el bloqueo
+        shared["cpu"] = get_cpu()
+
+def unsafe_update():
+    shared["cpu"] = get_cpu()  # Race!</div></div>
+      <div class="doc-section"><h3> Flask WebSocket</h3><div class="code-block">from flask_socketio import SocketIO
+socketio = SocketIO(app)
+
+@socketio.on("connect")
+def on_connect():
+    emit("data", get_metrics())
+
+// Client JS:
+socket.on("metrics_update", d => {
+    updateCharts(d);
+});</div></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main-content -->
+
+
+<script nonce="{{ csp_nonce }}">
+// ==================== SOCKET ====================
+const socket = io({ transports: ['websocket','polling'] });
+socket.on('connect', () => document.getElementById('connection-dot')?.classList.add('is-connected'));
+socket.on('disconnect', () => document.getElementById('connection-dot')?.classList.remove('is-connected'));
+
+// ==================== STATE ====================
+let currentPanel = 'dashboard';
+let simIntensity = 'low';
+let allProcesses = [];
+let allConexiones = [];
+let safeMode = true;
+let logsData = [];
+let killPendingPid = null;
+let killPendingName = '';
+let macBlacklist = [];
+let _prevSafeMode = true;  // tracks previous safe mode for sound trigger
+
+// ==================== CHARTS ====================
+Chart.defaults.color = '#718096';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+Chart.defaults.font.family = 'Cairo, Tajawal, sans-serif';
+Chart.defaults.font.size = 11;
+
+function mkLine(id, datasets, yMax=100) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return null;
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels: Array(30).fill(''), datasets },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:200},
+      plugins:{legend:{position:'top',labels:{boxWidth:12,font:{size:11}}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{maxTicksLimit:5,font:{size:10}}},
+        y:{min:0,[yMax===100?'max':'suggestedMax']:yMax,grid:{color:'rgba(255,255,255,.04)'},ticks:{font:{size:10}}}
+      }
+    }
+  });
+}
+
+function ds(label,color,fill=true){return{label,data:Array(30).fill(0),borderColor:color,backgroundColor:color.replace(')',',0.1)').replace('var(','rgba(').replace(/[a-z-]+\)/i,'0.1)'),borderWidth:2,fill,tension:.4,pointRadius:0};}
+
+const chartCpuRam = mkLine('chart-cpu-ram',[
+  {label:'CPU %',data:Array(30).fill(0),borderColor:'#63b3ed',backgroundColor:'rgba(99,179,237,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0},
+  {label:'RAM %',data:Array(30).fill(0),borderColor:'#b794f4',backgroundColor:'rgba(183,148,244,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0}
+]);
+const chartNet = mkLine('chart-network',[
+  {label:'IN KB/s',data:Array(30).fill(0),borderColor:'#4fd1c5',backgroundColor:'rgba(79,209,197,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0},
+  {label:'OUT KB/s',data:Array(30).fill(0),borderColor:'#68d391',backgroundColor:'rgba(104,211,145,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0}
+],500);
+const chartCpuDetail = mkLine('chart-cpu-detail',[
+  {label:'CPU %',data:Array(30).fill(0),borderColor:'#63b3ed',backgroundColor:'rgba(99,179,237,0.15)',borderWidth:2,fill:true,tension:.4,pointRadius:0},
+  {label:'Load×25',data:Array(30).fill(0),borderColor:'#f6ad55',backgroundColor:'rgba(246,173,85,0.1)',borderWidth:1.5,fill:false,tension:.4,pointRadius:0}
+]);
+const chartSim = mkLine('chart-sim',[
+  {label:'CPU %',data:Array(30).fill(0),borderColor:'#fc8181',backgroundColor:'rgba(252,129,129,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0},
+  {label:'RAM %',data:Array(30).fill(0),borderColor:'#f6ad55',backgroundColor:'rgba(246,173,85,0.1)',borderWidth:2,fill:true,tension:.4,pointRadius:0}
+]);
+const chartNetMini = mkLine('chart-net-mini',[
+  {label:'IN KB/s',data:Array(30).fill(0),borderColor:'#4fd1c5',backgroundColor:'rgba(79,209,197,0.15)',borderWidth:2,fill:true,tension:.4,pointRadius:0},
+  {label:'OUT KB/s',data:Array(30).fill(0),borderColor:'#68d391',backgroundColor:'rgba(104,211,145,0.15)',borderWidth:2,fill:true,tension:.4,pointRadius:0}
+],500);
+const chartProto = document.getElementById('chart-protocols') ? new Chart(document.getElementById('chart-protocols'),{
+  type:'doughnut',
+  data:{labels:['TCP','UDP'],datasets:[{data:[80,20],backgroundColor:['#63b3ed','#4fd1c5','#b794f4'],borderWidth:0}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}}}}
+}) : null;
+
+function push(chart,idx,val){if(!chart)return;chart.data.datasets[idx].data.shift();chart.data.datasets[idx].data.push(parseFloat(val)||0);chart.data.labels.shift();chart.data.labels.push(new Date().toLocaleTimeString((document.documentElement.lang || 'es'),{hour:'2-digit',minute:'2-digit',second:'2-digit'}));chart.update('none');}
+
+// ==================== FORMAT SPEED ====================
+function fmtSpeed(mb_s){
+  const kb = mb_s * 1024;
+  if(kb < 1) return {val:'0',unit:'B/s'};
+  if(kb < 1024) return {val:kb.toFixed(1),unit:'KB/s'};
+  return {val:mb_s.toFixed(2),unit:'MB/s'};
+}
+
+// ==================== METRICS UPDATE ====================
+socket.on('metrics_update', m => {
+  const inS = fmtSpeed(m.net_recv_mb_s), outS = fmtSpeed(m.net_sent_mb_s);
+  // Topbar
+  set('tb-cpu', m.cpu_percent+'%');
+  set('tb-ram', m.ram_percent+'%');
+  set('tb-netin', inS.val+' '+inS.unit);
+  set('tb-netout', outS.val+' '+outS.unit);
+  // Dashboard rings
+  ring('ring-cpu',m.cpu_percent,'#63b3ed'); set('cpu-val',m.cpu_percent+'%');
+  set('cpu-cores',(m.cpu_per_core?m.cpu_per_core.length:1)+' núcleos mostrados');
+  ring('ring-ram',m.ram_percent,'#b794f4'); set('ram-val',m.ram_percent+'%');
+  set('ram-info',((m.ram_used_mb/1024).toFixed(1))+' / '+((m.ram_total_mb/1024).toFixed(1))+' GB');
+  ring('ring-disk',m.disk_percent,'#4fd1c5'); set('disk-val',m.disk_percent+'%');
+  set('disk-info',(m.disk_used_gb||0).toFixed(1)+' / '+(m.disk_total_gb||0).toFixed(1)+' GB');
+  // Dashboard net speed boxes
+  set('dash-net-in-val',inS.val); set('dash-net-in-unit',inS.unit);
+  set('dash-net-out-val',outS.val); set('dash-net-out-unit',outS.unit);
+  // Network panel speed
+  set('net-in-val',inS.val); set('net-in-unit',inS.unit);
+  set('net-out-val',outS.val); set('net-out-unit',outS.unit);
+  set('net-total-in',(m.net_recv_total_gb||0).toFixed(3)+' GB');
+  set('net-total-out',(m.net_sent_total_gb||0).toFixed(3)+' GB');
+  // System info
+  set('sys-host',m.hostname||'-'); set('sys-platform',m.platform||'-');
+  set('sys-uptime',fmtUptime(m.uptime_seconds));
+  set('sys-load',(m.load_avg||[0,0,0]).join(' | '));
+  set('sys-temp',m.temperature?m.temperature.toFixed(1)+' °C':'No disponible');
+  // System panel details
+  set('ram-used-detail',(m.ram_used_mb||0).toFixed(0)+' MB');
+  set('ram-avail-detail',(m.ram_available_mb||0).toFixed(0)+' MB');
+  set('ram-buffers-detail',(m.ram_buffers_mb||0).toFixed(0)+' MB');
+  set('ram-cached-detail',(m.ram_cached_mb||0).toFixed(0)+' MB');
+  set('ram-total-detail',(m.ram_total_mb||0).toFixed(0)+' MB');
+  set('swap-used-detail',(m.swap_used_mb||0).toFixed(0)+' / '+(m.swap_total_mb||0).toFixed(0)+' MB');
+  set('swap-total-detail',(m.swap_total_mb||0).toFixed(0)+' MB');
+  set('disk-read',(m.disk_read_mb_s||0).toFixed(2)+' MB/s');
+  set('disk-write',(m.disk_write_mb_s||0).toFixed(2)+' MB/s');
+  set('disk-used-sys',(m.disk_used_gb||0).toFixed(2)+' GB');
+  set('disk-free-sys',(m.disk_free_gb||0).toFixed(2)+' GB');
+  set('disk-total-sys',(m.disk_total_gb||0).toFixed(2)+' GB');
+  set('cpu-freq-cur',(m.cpu_freq_cur_mhz||0)+' MHz');
+  set('sys-load-detail',(m.load_avg||[0,0,0]).join(' | '));
+  // Charts
+  push(chartCpuRam,0,m.cpu_percent); push(chartCpuRam,1,m.ram_percent);
+  push(chartNet,0,m.net_recv_kb_s); push(chartNet,1,m.net_sent_kb_s);
+  push(chartNetMini,0,m.net_recv_kb_s); push(chartNetMini,1,m.net_sent_kb_s);
+  push(chartCpuDetail,0,m.cpu_percent); push(chartCpuDetail,1,(m.load_avg?m.load_avg[0]*25:0));
+  push(chartSim,0,m.cpu_percent); push(chartSim,1,m.ram_percent);
+  // CPU cores
+  if(m.cpu_per_core && currentPanel==='system'){
+    const el = document.getElementById('cpu-cores-detail');
+    if(el) el.innerHTML = m.cpu_per_core.map((v,i)=>{
+      const value=Math.max(0,Math.min(100,Number(v)||0));
+      const colorClass=value>80?'siem-cpu-critical':value>50?'siem-cpu-warning':'siem-cpu-good';
+      return `
+      <div class="siem-inline-8f24e860">
+        <div class="siem-inline-8e6ac9de">Núcleo ${i+1}</div>
+        <div class="siem-cpu-core-value ${colorClass}">${value.toFixed(1)}%</div>
+        <div class="siem-inline-179c1a41"><progress class="siem-cpu-core-progress ${colorClass}" max="100" value="${value}"></progress></div>
+      </div>`;
+    }).join('');
+  }
+});
+
+// ==================== NETWORK UPDATE ====================
+socket.on('network_update', d => {
+  set('conn-count',d.connection_count||0);
+  set('net-conn-count2',d.connection_count||0);
+  set('tb-conns',d.connection_count||0);
+
+  const ipsEl = document.getElementById('top-ips');
+  if(ipsEl){const ips=Object.entries(d.top_ips||{}).sort((a,b)=>b[1]-a[1]);ipsEl.innerHTML=ips.length?ips.slice(0,8).map(([ip,cnt])=>`<div class="siem-inline-f4f92122"><span class="mono">${escHtml(ip)}</span><span class="siem-inline-49632cf3">${Number(cnt)||0}</span></div>`).join('') :'<div class="siem-inline-f4c2a848">Sin datos</div>';}
+
+  const portsEl = document.getElementById('top-ports');
+  if(portsEl){const ports=Object.entries(d.top_ports||{}).sort((a,b)=>b[1]-a[1]);portsEl.innerHTML=ports.length?ports.slice(0,8).map(([p,cnt])=>`<div class="siem-inline-f4f92122"><span class="mono">${escHtml(p)}</span><span class="siem-inline-a19b960e">${Number(cnt)||0}</span></div>`).join('') :'<div class="siem-inline-f4c2a848">Sin datos</div>';}
+
+  if(chartProto&&d.top_protocols){const k=Object.keys(d.top_protocols),v=Object.values(d.top_protocols);chartProto.data.labels=k;chartProto.data.datasets[0].data=v;chartProto.update('none');const prEl=document.getElementById('top-protocols');if(prEl)prEl.innerHTML=k.map((kk,i)=>`<div class="siem-inline-1403c02f"><span class="siem-inline-3263dfda">${escHtml(kk)}</span><span class="siem-inline-12e54fbd">${Number(v[i])||0}</span></div>`).join('');}
+});
+
+// ==================== CONNECTIONS ====================
+socket.on('connections_response', d => {
+  allConexiones = d.connections||[];
+  renderConexiones();
+});
+function renderConexiones(){
+  const search=(document.getElementById('conn-search')?.value||'').toLowerCase();
+  const tbody=document.getElementById('connections-table');if(!tbody)return;
+  const filtered=allConexiones.filter(c=>!search||String(c.remote_ip||'').toLowerCase().includes(search)||String(c.local_ip||'').toLowerCase().includes(search)||String(c.process||'').toLowerCase().includes(search)).slice(0,60);
+  tbody.innerHTML=filtered.map(c=>{
+    const status=safeClassToken(c.status);
+    return `<tr>
+      <td><span class="badge-status siem-inline-95acabab">${escHtml(c.protocol)}</span></td>
+      <td class="mono">${escHtml(c.local_ip)}</td><td class="mono">${Number(c.local_port)||0}</td>
+      <td class="mono">${escHtml(c.remote_ip)}</td><td class="mono">${Number(c.remote_port)||0}</td>
+      <td><span class="badge-status s-${status}">${escHtml(c.status)}</span></td>
+      <td class="siem-inline-3bdc10b2">${escHtml(c.process||'-')}</td>
+    </tr>`;
+  }).join('');
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const si=document.getElementById('conn-search');
+  if(si)si.addEventListener('input',()=>renderConexiones());
+});
+
+// ==================== PROCESSES ====================
+socket.on('processes_response', d => {
+  allProcesses = d.processes||[];
+  set('proc-count',allProcesses.length);
+  renderProcesses();
+});
+function renderProcesses(){
+  const search=(document.getElementById('proc-search')?.value||'').toLowerCase();
+  const sortBy=(document.getElementById('proc-sort')?.value||'cpu');
+  const tbody=document.getElementById('processes-table');if(!tbody)return;
+
+  let filtered=[...allProcesses].filter(p=>!search||String(p.name||'').toLowerCase().includes(search));
+
+  // Sort by selected column
+  const sortKey={
+    'cpu':      p=>-(p.cpu_percent||0),
+    'ram':      p=>-(p.memory_percent||0),
+    'net_recv': p=>-(p.net_recv_kb||0),
+    'net_sent': p=>-(p.net_sent_kb||0),
+    'net_total':p=>-(p.net_total_kb||0),
+  }[sortBy] || (p=>-(p.cpu_percent||0));
+  filtered.sort((a,b)=>sortKey(a)-sortKey(b));
+  filtered=filtered.slice(0,100);
+
+  tbody.innerHTML=filtered.map(p=>{
+    const netRecv=Number(p.net_recv_kb)||0;
+    const netSent=Number(p.net_sent_kb)||0;
+    const cpu=Math.max(0,Math.min(100,Number(p.cpu_percent)||0));
+    const memory=Math.max(0,Math.min(100,Number(p.memory_percent)||0));
+    const pid=Number.isSafeInteger(Number(p.pid))?Number(p.pid):0;
+    const name=String(p.name||'').slice(0,200);
+    const status=safeClassToken(p.status);
+    return `<tr>
+      <td class="mono">${pid}</td>
+      <td class="siem-inline-2f7286e1" title="${escHtml(name)}">${escHtml(name)}</td>
+      <td class="siem-cpu-cell ${cpu>50?'critical':cpu>20?'warning':'normal'}">${cpu.toFixed(1)}%</td>
+      <td>${memory.toFixed(1)}%</td>
+      <td class="mono siem-network-value siem-network-recv-${netRecv>100?'critical':netRecv>10?'warning':'normal'} ${netRecv>0?'active':'inactive'}">${netRecv>0?netRecv.toFixed(2):'—'}</td>
+      <td class="mono siem-network-value siem-network-sent-${netSent>100?'critical':netSent>10?'warning':'normal'} ${netSent>0?'active':'inactive'}">${netSent>0?netSent.toFixed(2):'—'}</td>
+      <td class="mono siem-inline-73024736">${Number(p.net_conns)||0}</td>
+      <td><span class="badge-status s-${status}">${escHtml(p.status)}</span></td>
+      <td class="mono siem-inline-ba134a90">${escHtml(String(p.username||'').slice(0,12)||'-')}</td>
+      <td class="mono">${escHtml(p.runtime)}</td>
+      <td><button class="kill-btn" data-action="request-kill" data-pid="${pid}" data-name="${escHtml(name)}">⊗ Finalizar</button></td>
+    </tr>`;
+  }).join('');
+}
+function filterProcesses(v){renderProcesses();}
+
+// Kill process
+function requestKill(pid,name){
+  killPendingPid=pid; killPendingName=name;
+  set('kill-confirm-msg',`¿Finalizar el proceso: ${String(name||'').slice(0,200)} (PID: ${Number(pid)||0})?`);
+  document.getElementById('kill-confirm').classList.add('is-visible');
+}
+function confirmKill(force){
+  if(!killPendingPid)return;
+  fetch(`/api/v1/processes/${killPendingPid}/kill`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({force})})
+    .then(r=>r.json()).then(d=>{
+      cancelKill();
+      if(d.error) alert('Error: '+d.error);
+      else { socket.emit('request_processes'); }
+    }).catch(e=>{ cancelKill(); alert('No se pudo conectar con el servidor.'); });
+}
+function cancelKill(){
+  killPendingPid=null; killPendingName='';
+  document.getElementById('kill-confirm').classList.remove('is-visible');
+}
+
+// ==================== ALERTS ====================
+socket.on('alerts_update', d => {
+  const count=d.count||0;
+  set('alert-badge',count);
+  document.getElementById('alert-badge').className='badge-status '+(count>5?'sev-critical':count>0?'sev-high':'sev-low');
+  set('sec-total-alerts',count);
+  const html=(d.alerts||[]).length?d.alerts.map(a=>{
+    const severity=safeClassToken(a.severity);
+    return `
+    <div class="alert-item sev-${severity}">
+      <div class="siem-inline-d18c871b">
+        <span class="siem-inline-a3e86b32">${escHtml(a.title||a.type)}</span>
+        <span class="badge-status sev-${severity} siem-inline-4ec0ab73">${escHtml(a.severity)}</span>
+      </div>
+      <div class="siem-inline-56565965">${escHtml(a.description||'')}</div>
+      <div class="siem-inline-6a0aac86">${escHtml(a.timestamp||'')} | ${escHtml(a.source_ip||'')}</div>
+    </div>`;
+  }).join('') :'<div class="siem-inline-235daa1f"> Sin alertas</div>';
+  const m=document.getElementById('alerts-mini'); if(m)m.innerHTML=html;
+  const s=document.getElementById('security-alerts'); if(s)s.innerHTML=html;
+  // Alert type stats
+  const typeCounts=Object.create(null);
+  (d.alerts||[]).forEach(a=>{const key=String(a.type||'unknown').slice(0,100);typeCounts[key]=(typeCounts[key]||0)+1;});
+  const statsEl=document.getElementById('alert-type-stats');
+  if(statsEl) statsEl.innerHTML=Object.entries(typeCounts).map(([t,c])=>`
+    <div class="siem-inline-bd77f660">
+      <span class="siem-inline-3263dfda">${escHtml(t)}</span>
+      <span class="siem-inline-6e7842bd">${Number(c)||0}</span>
+    </div>`).join('') || '<div class="siem-inline-a5e5cc9a">No hay alertas</div>';
+});
+
+// ==================== SYNC UPDATE ====================
+socket.on('sync_update', d => {
+  const wasSafe = safeMode;
+  safeMode=d.safe_mode;
+  const badge=document.getElementById('mode-badge');
+  const disp=document.getElementById('sync-mode-display');
+  if(d.safe_mode){badge.textContent='Modo con bloqueos';badge.className='mode-badge mode-safe';if(disp){disp.textContent='Modo con bloqueos activado';disp.classList.remove('is-unsafe');disp.classList.add('is-safe');}}
+  else{badge.textContent='Modo sin bloqueos';badge.className='mode-badge mode-unsafe';if(disp){disp.textContent='Modo sin bloqueos — demostración educativa';disp.classList.remove('is-safe');disp.classList.add('is-unsafe');}}
+  const e=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+  e('rc-race',d.race_conditions||0); e('rc-corrupt',d.data_corruptions||0); e('rc-lost',d.lost_updates||0);
+  if(d.last_event){const el=document.getElementById('rc-last-event');if(el)el.textContent='Último evento: '+d.last_event;}
+  // Trigger unsafe mode warning sound when switching FROM safe TO unsafe
+  if(wasSafe === true && d.safe_mode === false) {
+    if(typeof triggerUnsafeModeWarning === 'function') triggerUnsafeModeWarning();
+  }
+  _prevSafeMode = d.safe_mode;
+});
+
+// ==================== THREADS ====================
+socket.on('threads_update', d => {
+  const mini=document.getElementById('thread-list-mini');
+  if(mini) mini.innerHTML=Object.entries(d).map(([n,i])=>`<div class="siem-inline-b9fa4286"><div class="siem-thread-dot ${i.running?'is-running':'is-stopped'}"></div><span>${escHtml(n)}</span></div>`).join('');
+  const cards=document.getElementById('thread-cards');
+  if(cards) cards.innerHTML=Object.entries(d).map(([n,i])=>`
+    <div class="col-md-4 col-sm-6">
+      <div class="card-glass ${i.running?'glow-green':'glow-red'}">
+        <div class="siem-inline-70a5a606">
+          <div class="siem-inline-31dc2a0b">${escHtml(n)}</div>
+          <span class="siem-thread-pill ${i.running?'is-running':'is-stopped'}">
+            ${i.running?'● En ejecución':'○ Detenido'}
+          </span>
+        </div>
+        <div class="siem-inline-56565965">
+          Actualizaciones: ${Number(i.updates)||0}<br>
+          Última actualización: ${i.last_update?new Date(i.last_update*1000).toLocaleTimeString(document.documentElement.lang || 'es'):'-'}
+        </div>
+      </div>
+    </div>`).join('');
+});
+
+// ==================== SIMULATION ====================
+socket.on('simulation_update', d => {
+  const ind=document.getElementById('sim-indicator');
+  if(ind) ind.classList.toggle('is-active',Boolean(d.active));
+});
+
+// ==================== LOGS ====================
+socket.on('logs_response', d => {
+  logsData=d.logs||[];
+  renderLogs();
+});
+function renderLogs(){
+  const el=document.getElementById('log-console');if(!el)return;
+  el.innerHTML=logsData.map(l=>{
+    const level=safeClassToken(l.level);
+    return `<div class="log-line"><span class="log-time">${escHtml(l.timestamp)}</span><span class="log-level-${level}">${escHtml(l.level)}</span><span class="log-category">[${escHtml(l.category)}]</span><span class="log-thread">${escHtml(l.thread)}</span><span class="log-msg">${escHtml(l.message)}</span></div>`;
+  }).join('');
+  el.scrollTop=0;
+}
+function filterLogs(){
+  const cat=document.getElementById('log-category')?.value||'all';
+  const lvl=document.getElementById('log-level')?.value||'all';
+  socket.emit('request_logs',{limit:200,category:cat,level:lvl});
+}
+function clearLogsDisplay(){const el=document.getElementById('log-console');if(el)el.innerHTML='';}
+function downloadLogs(){
+  const rows=logsData.map(l=>[l.timestamp,l.level,l.category,l.thread,l.message].map(csvCell).join(','));
+  const csv='Timestamp,Level,Category,Thread,Message\n'+rows.join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='logs_'+Date.now()+'.csv';a.click();
+}
+
+// ==================== HARDWARE INFO ====================
+function loadHardwareInfo(){
+  fetch('/api/v1/hardware').then(r=>r.json()).then(d=>{
+    if(!d||!d.cpu_brand) return;
+    const cpu=document.getElementById('hw-cpu');
+    if(cpu) cpu.innerHTML=`
+      <div class="hw-spec-row"><span class="hw-label">Modelo de CPU</span><span class="hw-value">${escHtml(d.cpu_brand||'N/A')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Arquitectura</span><span class="hw-value">${escHtml(d.cpu_arch||'N/A')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Núcleos físicos</span><span class="hw-value">${Number(d.cpu_physical_cores)||0}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Procesadores lógicos</span><span class="hw-value">${Number(d.cpu_logical_cores)||0}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Frecuencia máxima</span><span class="hw-value">${Number(d.cpu_freq_max_mhz)||0} MHz</span></div>`;
+
+    const ram=document.getElementById('hw-ram');
+    if(ram) ram.innerHTML=`
+      <div class="hw-spec-row"><span class="hw-label">Total RAM</span><span class="hw-value siem-inline-12e54fbd">${Number(d.ram_total_gb)||0} GB</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Total Swap</span><span class="hw-value">${Number(d.swap_total_gb)||0} GB</span></div>`;
+
+    const os=document.getElementById('hw-os');
+    if(os) os.innerHTML=`
+      <div class="hw-spec-row"><span class="hw-label">SO</span><span class="hw-value">${escHtml(d.os_name||'-')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Versión del sistema</span><span class="hw-value">${escHtml(d.os_release||'-')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Nombre Host</span><span class="hw-value">${escHtml(d.hostname||'-')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Python</span><span class="hw-value">${escHtml(d.python_version||'-')}</span></div>
+      <div class="hw-spec-row"><span class="hw-label">Último arranque</span><span class="hw-value">${escHtml(d.boot_time||'-')}</span></div>`;
+
+    const netEl=document.getElementById('hw-net');
+    if(netEl&&d.net_interfaces) netEl.innerHTML=(d.net_interfaces||[]).map(i=>`
+      <div class="siem-inline-4e060c7b">
+        <div class="siem-interface-title ${i.is_up?'is-up':'is-down'}">
+          ${i.is_up?'🟢':''} ${escHtml(i.name)} ${Number(i.speed_mb)>0?'('+Number(i.speed_mb)+' Mbps)':''}
+        </div>
+        <div class="hw-spec-row"><span class="hw-label">IPv4</span><span class="hw-value">${escHtml(i.ipv4||'-')}</span></div>
+        <div class="hw-spec-row"><span class="hw-label">IPv6</span><span class="hw-value siem-inline-2511ac6e">${escHtml(i.ipv6||'-')}</span></div>
+        <div class="hw-spec-row"><span class="hw-label">MAC</span><span class="hw-value siem-inline-c0299d97">${escHtml(i.mac||'-')}</span></div>
+      </div>`).join('');
+
+    const disksEl=document.getElementById('hw-disks');
+    if(disksEl&&d.disks) disksEl.innerHTML=`<div class="row g-3">${(d.disks||[]).map(dk=>`
+      <div class="col-md-4">
+        <div class="siem-inline-20dcd40c">
+          <div class="siem-inline-a6ab9c03">${escHtml(dk.device)} <span class="siem-inline-106e9f57">(${escHtml(dk.fstype||'-')})</span></div>
+          <div class="siem-inline-110c6eb7"> ${escHtml(dk.mountpoint)}</div>
+          <div class="disk-bar-wrap">
+            <div class="disk-bar-bg"><progress class="disk-bar-fill disk-usage-${Number(dk.percent)>90?'critical':Number(dk.percent)>70?'warning':'normal'}" max="100" value="${Math.max(0,Math.min(100,Number(dk.percent)||0))}"></progress></div>
+            <span class="siem-inline-17a929b8">${Math.max(0,Math.min(100,Number(dk.percent)||0)).toFixed(1)}%</span>
+          </div>
+          <div class="siem-inline-8e6ac9de">
+            Usado: ${Number(dk.used_gb)||0} GB | Libre: ${Number(dk.free_gb)||0} GB | Total: ${Number(dk.total_gb)||0} GB
+          </div>
+        </div>
+      </div>`).join('')}</div>`;
+  });
+}
+
+// ==================== MAC ADDRESSES ====================
+function loadMacAddresses(){
+  fetch('/api/v1/network/mac').then(r=>r.json()).then(d=>{
+    macBlacklist=d.blacklisted||[];
+    set('mac-blacklist-count',macBlacklist.length);
+    set('sec-blacklist-count', (shared_state_blacklist_len||0));
+
+    const ifEl=document.getElementById('mac-interfaces-table');
+    if(ifEl) ifEl.innerHTML=`<table class="data-table"><thead><tr><th>Interfaz</th><th>Dirección MAC</th><th>Lista interna</th><th>Acción</th></tr></thead><tbody>`+
+      Object.entries(d.interfaces||{}).map(([iface,mac])=>{
+        const blocked=macBlacklist.includes(mac.toUpperCase());
+        return `<tr>
+          <td class="siem-inline-7b80732f">${escHtml(iface)}</td>
+          <td class="mono siem-inline-c0299d97">${escHtml(mac)}</td>
+          <td><span class="badge-status ${blocked?'sev-critical':'sev-low'}">${blocked?'En lista':'No incluida'}</span></td>
+          <td>${blocked?`<button type="button" data-action="unblock-mac" data-value="${escHtml(mac)}" class="action-btn success siem-inline-0af911b5">Quitar de la lista</button>`:`<button type="button" data-action="block-mac" data-value="${escHtml(mac)}" class="kill-btn">Añadir a la lista</button>`}</td>
+        </tr>`;}).join('')+`</tbody></table>`;
+
+    const blEl=document.getElementById('mac-blacklist-list');
+    if(blEl) blEl.innerHTML=macBlacklist.length?macBlacklist.map(mac=>`
+      <div class="mac-row">
+        <span class="mono siem-inline-cd52440e">${escHtml(mac)}</span>
+        <button type="button" data-action="unblock-mac" data-value="${escHtml(mac)}" class="action-btn success siem-inline-0af911b5">Quitar de la lista</button>
+      </div>`).join('') : '<div class="siem-inline-a5e5cc9a">No hay direcciones MAC en la lista</div>';
+  });
+}
+function blockMAC(){
+  const mac=document.getElementById('mac-block-input')?.value?.trim().toUpperCase();
+  if(!mac)return;
+  fetch('/api/v1/network/mac/blacklist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mac})})
+    .then(()=>{document.getElementById('mac-block-input').value=''; loadMacAddresses();});
+}
+function blockMACDirect(mac){
+  fetch('/api/v1/network/mac/blacklist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mac})})
+    .then(()=>loadMacAddresses());
+}
+function unblockMAC(mac){
+  fetch('/api/v1/network/mac/blacklist/'+encodeURIComponent(mac),{method:'DELETE'}).then(()=>loadMacAddresses());
+}
+
+// ==================== SECURITY HELPERS ====================
+function clearAllAlerts(){
+  fetch('/api/v1/security/alerts/clear',{method:'POST'}).then(()=>loadBlacklist());
+}
+function clearSuspicious(){
+  fetch('/api/v1/security/suspicious').then(r=>r.json()).then(ips=>{
+    Promise.all(ips.map(ip=>fetch('/api/v1/security/suspicious/'+encodeURIComponent(ip)+'/clear',{method:'POST'}))).then(loadSuspicious);
+  });
+}
+function loadSuspicious(){
+  fetch('/api/v1/security/suspicious').then(r=>r.json()).then(ips=>{
+    set('sec-suspicious-count',ips.length);
+    const el=document.getElementById('suspicious-items');
+    if(el) el.innerHTML=ips.length?ips.map(ip=>`
+      <div class="mac-row">
+        <span class="mono siem-inline-c0299d97">${escHtml(ip)}</span>
+        <div class="siem-inline-fb8d5e0b">
+          <button type="button" data-action="add-blacklist-suspicious" data-value="${escHtml(ip)}" class="kill-btn siem-inline-4ec0ab73">Bloquear</button>
+          <button type="button" data-action="clear-suspicious" data-value="${escHtml(ip)}" class="action-btn siem-inline-67d985a9">Quitar marca</button>
+        </div>
+      </div>`).join('') :'<div class="siem-inline-a5e5cc9a">Sin  IPs Sospechosas</div>';
+  });
+}
+function addBlacklistFromSuspicious(ip){
+  document.getElementById('blacklist-input').value=ip;
+  addToBlacklist();
+}
+function clearOneSuspicious(ip){
+  fetch('/api/v1/security/suspicious/'+encodeURIComponent(ip)+'/clear',{method:'POST'}).then(loadSuspicious);
+}
+function exportSecurityLog(){
+  fetch('/api/v1/security/alerts?limit=200').then(r=>r.json()).then(alerts=>{
+    const rows=alerts.map(a=>[a.timestamp,a.type,a.severity,a.source_ip,a.description||''].map(csvCell).join(','));
+    const csv='Timestamp,Type,Severity,IP,Description\n'+rows.join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='security_'+Date.now()+'.csv';a.click();
+  });
+}
+function addToBlacklist(){
+  const ip=document.getElementById('blacklist-input')?.value?.trim();
+  const reason=document.getElementById('blacklist-reason')?.value?.trim()||'manual';
+  if(!ip)return;
+  fetch('/api/v1/security/blacklist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip,reason})})
+    .then(()=>{loadBlacklist();document.getElementById('blacklist-input').value='';document.getElementById('blacklist-reason').value='';});
+}
+function addToWhitelist(){
+  const ip=document.getElementById('whitelist-input')?.value?.trim();
+  if(!ip)return;
+  fetch('/api/v1/security/whitelist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip})})
+    .then(()=>{loadWhitelist();document.getElementById('whitelist-input').value='';});
+}
+function loadBlacklist(){
+  fetch('/api/v1/security/blacklist').then(r=>r.json()).then(ips=>{
+    set('sec-blacklist-count',ips.length);
+    const el=document.getElementById('blacklist-items');
+    if(el) el.innerHTML=ips.length?ips.map(ip=>`
+      <div class="mac-row">
+        <span class="mono siem-inline-cd52440e">${escHtml(ip)}</span>
+        <button type="button" data-action="remove-blacklist" data-value="${escHtml(ip)}" class="action-btn danger siem-inline-d4feb20c">Quitar de la lista</button>
+      </div>`).join('') : '<div class="siem-inline-a5e5cc9a">La lista está vacía</div>';
+  });
+}
+function removeBlacklist(ip){fetch('/api/v1/security/blacklist/'+encodeURIComponent(ip),{method:'DELETE'}).then(loadBlacklist);}
+function loadWhitelist(){
+  fetch('/api/v1/security/whitelist').then(r=>r.json()).then(ips=>{
+    set('sec-whitelist-count',ips.length);
+    const el=document.getElementById('whitelist-items');
+    if(el) el.innerHTML=ips.length?ips.map(ip=>`
+      <div class="mac-row">
+        <span class="mono siem-inline-73d7f932">${escHtml(ip)}</span>
+        <button type="button" data-action="remove-whitelist" data-value="${escHtml(ip)}" class="action-btn siem-inline-3cc70ca9">Quitar de la lista</button>
+      </div>`).join('') : '<div class="siem-inline-a5e5cc9a">La lista está vacía</div>';
+  });
+}
+function removeWhitelist(ip){fetch('/api/v1/security/whitelist/'+encodeURIComponent(ip),{method:'DELETE'}).then(loadWhitelist);}
+
+// ==================== SIMULATION ====================
+function setIntensity(l){simIntensity=l;['low','medium','high'].forEach(x=>{const b=document.getElementById('int-'+x);if(b)b.classList.toggle('active',x===l);});}
+function startSimulation(){
+  const modules=[];['cpu','ram','network','connections','requests'].forEach(m=>{const e=document.getElementById('mod-'+m);if(e&&e.checked)modules.push(m);});
+  if(!modules.length){alert('Selecciona al menos un módulo.');return;}
+  fetch('/api/v1/simulation/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modules,intensity:simIntensity})});
+}
+function stopSimulation(){
+  fetch('/api/v1/simulation/stop',{method:'POST'});
+  ['cpu','ram','network','connections','requests'].forEach(m=>{const e=document.getElementById('mod-'+m);if(e)e.checked=false;});
+}
+
+// ==================== SYNC MODE ====================
+function toggleSyncMode(){
+  fetch('/api/v1/sync/mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({safe_mode:!safeMode})});
+}
+
+// ==================== PANEL NAV ====================
+function showPanel(name){
+  currentPanel=name;
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s=>s.classList.remove('active'));
+  const p=document.getElementById('panel-'+name);if(p){p.classList.add('active');p.classList.add('fade-in');}
+  const s=document.querySelector('[data-panel="'+name+'"]');if(s)s.classList.add('active');
+  if(name==='network'){socket.emit('request_connections');loadMacAddresses();}
+  if(name==='processes')socket.emit('request_processes');
+  if(name==='logs')filterLogs();
+  if(name==='hardware')loadHardwareInfo();
+  if(name==='security'){loadBlacklist();loadWhitelist();loadSuspicious();}
+  if(name==='notifications'){applyNotifSettingsToUI();renderNotifLog();}
+  if(name==='process-history'){phLoadSummary();phLoadTable();}
+  if(name==='file-activity'){faLoadSummary();faLoadTable();}
+  if(name==='thread-inspector'){tiLoadCards();}
+  if(name==='dashboard'){loadDashboardWidgets();}
+}
+
+// ==================== PERIODIC ====================
+setInterval(()=>{
+  if(currentPanel==='network'){socket.emit('request_connections');loadMacAddresses();}
+  if(currentPanel==='processes')socket.emit('request_processes');
+  if(currentPanel==='logs')filterLogs();
+  if(currentPanel==='security'){loadSuspicious();}
+  if(currentPanel==='process-history'){phLoadSummary();phLoadTable();}
+  if(currentPanel==='file-activity'){faLoadSummary();faLoadTable();}
+  if(currentPanel==='thread-inspector'){tiLoadCards();}
+  if(currentPanel==='dashboard'){loadDashboardWidgets();}
+},3000);
+setInterval(()=>{if(currentPanel==='hardware')loadHardwareInfo();},15000);
+
+// ==================== HELPERS ====================
+function set(id,value){const e=document.getElementById(id);if(e)e.textContent=value===null||value===undefined?'':String(value);}
+function ring(id,pct,color){const e=document.getElementById(id);if(!e)return;const circ=245.0;e.setAttribute('stroke-dashoffset',String(circ-(pct/100)*circ));e.setAttribute('stroke',pct>90?'var(--accent-red)':pct>70?'var(--accent-yellow)':color);}
+function fmtUptime(s){if(!s)return'-';const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60);return d+' d '+h+':'+String(m).padStart(2,'0')+' h';}
+let shared_state_blacklist_len=0;
+
+
+// ==================== SOUND ENGINE ====================
+// Pure Web Audio API — no external files, no freezing UI
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let _audioCtx = null;
+let _soundLock = false;           // prevent overlapping sounds
+let _periodicTimer = null;        // setInterval handle
+let _nextAlertIn = 0;             // countdown seconds
+let _notifLog = [];               // in-memory log
+let _soundType = 'beep';          // current sound type
+// _prevSafeMode declared in STATE section above
+
+// Lazy-create AudioContext (browsers require user gesture first)
+function getAudioCtx() {
+  if (!_audioCtx) {
+    try { _audioCtx = new AudioCtx(); } catch(e) { return null; }
+  }
+  if (_audioCtx.state === 'suspended') _audioCtx.resume();
+  return _audioCtx;
+}
+
+// Core tone generator
+function playTone(frequency, duration, type='sine', volume=0.5, startDelay=0) {
+  return new Promise(resolve => {
+    const ctx = getAudioCtx();
+    if (!ctx) { resolve(); return; }
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency, ctx.currentTime + startDelay);
+      gain.gain.setValueAtTime(0, ctx.currentTime + startDelay);
+      gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + startDelay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startDelay + duration);
+      osc.start(ctx.currentTime + startDelay);
+      osc.stop(ctx.currentTime + startDelay + duration + 0.05);
+      osc.onended = resolve;
+    } catch(e) { resolve(); }
+  });
+}
+
+// Sound profiles
+function playBeep(dur, vol) {
+  return playTone(880, dur, 'sine', vol);
+}
+function playPing(dur, vol) {
+  return new Promise(async resolve => {
+    await playTone(1047, dur * 0.3, 'sine', vol);
+    await playTone(1318, dur * 0.7, 'sine', vol * 0.6);
+    resolve();
+  });
+}
+function playPulse(dur, vol) {
+  return new Promise(async resolve => {
+    const pulses = Math.max(1, Math.round(dur * 3));
+    for (let i = 0; i < pulses; i++) {
+      await playTone(660, 0.08, 'square', vol * 0.4);
+      await new Promise(r => setTimeout(r, 60));
+    }
+    resolve();
+  });
+}
+function playAlarm(dur, vol) {
+  return new Promise(async resolve => {
+    const end = Date.now() + dur * 1000;
+    let hi = true;
+    while (Date.now() < end) {
+      await playTone(hi ? 1200 : 800, 0.15, 'sawtooth', vol * 0.5);
+      hi = !hi;
+    }
+    resolve();
+  });
+}
+function playUnsafeWarning(dur, vol) {
+  // Descending alarm — clearly different from normal sounds
+  return new Promise(async resolve => {
+    await playTone(1400, 0.12, 'sawtooth', vol * 0.7);
+    await playTone(1100, 0.12, 'sawtooth', vol * 0.7);
+    await playTone(800,  0.12, 'sawtooth', vol * 0.7);
+    if (dur > 1) {
+      await new Promise(r => setTimeout(r, 200));
+      await playTone(1400, 0.12, 'sawtooth', vol * 0.7);
+      await playTone(800,  dur - 0.7, 'square', vol * 0.4);
+    }
+    resolve();
+  });
+}
+
+// Main play dispatcher (non-blocking, overlap-safe)
+async function playSound(profile='beep', duration=1.0, volume=0.7) {
+  if (_soundLock) return;
+  _soundLock = true;
+  const vol = volume / 100;
+  try {
+    switch(profile) {
+      case 'ping':  await playPing(duration, vol);  break;
+      case 'pulse': await playPulse(duration, vol); break;
+      case 'alarm': await playAlarm(duration, vol); break;
+      default:      await playBeep(duration, vol);  break;
+    }
+  } catch(e) {}
+  _soundLock = false;
+}
+
+async function playUnsafeModeSound(duration, volume) {
+  if (_soundLock) return;
+  _soundLock = true;
+  try { await playUnsafeWarning(duration, volume / 100); } catch(e) {}
+  _soundLock = false;
+}
+
+// ==================== NOTIFICATION MANAGER ====================
+
+let notifSettings = {
+  sound_enabled: true,
+  interval_sec: 30,
+  duration_sec: 1.0,
+  volume: 70,
+  sound_type: 'beep',
+  unsafe_mode_enabled: true,
+  unsafe_duration_sec: 5.0,
+};
+
+function loadNotifSettings() {
+  try {
+    const saved = localStorage.getItem('lsmon_notif_settings');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      notifSettings = { ...notifSettings, ...parsed };
+    }
+  } catch(e) {}
+  applyNotifSettingsToUI();
+  // Sync with backend
+  fetch('/api/v1/alerts/settings').then(r => r.json()).then(d => {
+    notifSettings.interval_sec     = d.interval_sec     || notifSettings.interval_sec;
+    notifSettings.duration_sec     = d.duration_sec     || notifSettings.duration_sec;
+    notifSettings.unsafe_mode_enabled = d.unsafe_mode_enabled !== undefined ? d.unsafe_mode_enabled : notifSettings.unsafe_mode_enabled;
+    notifSettings.unsafe_duration_sec = d.unsafe_duration_sec || notifSettings.unsafe_duration_sec;
+    applyNotifSettingsToUI();
+  }).catch(() => {});
+}
+
+function applyNotifSettingsToUI() {
+  const s = notifSettings;
+  const el = id => document.getElementById(id);
+  if (el('notif-enabled'))       el('notif-enabled').checked     = s.sound_enabled;
+  if (el('notif-interval'))      { el('notif-interval').value    = s.interval_sec; el('notif-interval-display').textContent = s.interval_sec + ' s'; }
+  if (el('notif-duration'))      { el('notif-duration').value    = s.duration_sec; el('notif-duration-display').textContent = parseFloat(s.duration_sec).toFixed(1) + ' s'; }
+  if (el('notif-volume'))        { el('notif-volume').value      = s.volume; el('notif-vol-display').textContent = s.volume + '%'; }
+  if (el('notif-unsafe-enabled'))el('notif-unsafe-enabled').checked = s.unsafe_mode_enabled;
+  if (el('notif-unsafe-duration')){ el('notif-unsafe-duration').value = s.unsafe_duration_sec; el('notif-unsafe-dur-display').textContent = parseFloat(s.unsafe_duration_sec).toFixed(1) + ' s'; }
+  setSoundType(s.sound_type || 'beep', false);
+  updateNotifStatusBar();
+}
+
+function saveNotifSettings() {
+  const el = id => document.getElementById(id);
+  notifSettings.sound_enabled     = el('notif-enabled')?.checked ?? true;
+  notifSettings.interval_sec      = parseInt(el('notif-interval')?.value || 30);
+  notifSettings.duration_sec      = parseFloat(el('notif-duration')?.value || 1.0);
+  notifSettings.volume            = parseInt(el('notif-volume')?.value || 70);
+  notifSettings.unsafe_mode_enabled = el('notif-unsafe-enabled')?.checked ?? true;
+  notifSettings.unsafe_duration_sec = parseFloat(el('notif-unsafe-duration')?.value || 5.0);
+  // Persist in localStorage
+  try { localStorage.setItem('lsmon_notif_settings', JSON.stringify(notifSettings)); } catch(e) {}
+  // Sync with backend
+  fetch('/api/v1/alerts/settings', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      sound_enabled:        notifSettings.sound_enabled,
+      interval_sec:         notifSettings.interval_sec,
+      duration_sec:         notifSettings.duration_sec,
+      unsafe_mode_enabled:  notifSettings.unsafe_mode_enabled,
+      unsafe_duration_sec:  notifSettings.unsafe_duration_sec,
+    })
+  }).catch(() => {});
+  // Restart periodic timer with new interval
+  restartPeriodicTimer();
+  updateNotifStatusBar();
+}
+
+function setSoundType(type, doSave=true) {
+  _soundType = type;
+  notifSettings.sound_type = type;
+  ['beep','ping','pulse','alarm'].forEach(t => {
+    const btn = document.getElementById('snd-' + t);
+    if (btn) btn.classList.toggle('active', t === type);
+  });
+  if (doSave) {
+    try { localStorage.setItem('lsmon_notif_settings', JSON.stringify(notifSettings)); } catch(e) {}
+  }
+}
+
+function updateNotifStatusBar() {
+  const bar  = document.getElementById('notif-status-bar');
+  const dot  = document.getElementById('notif-status-dot');
+  const txt  = document.getElementById('notif-status-text');
+  if (!bar) return;
+  if (notifSettings.sound_enabled) {
+    bar.classList.add('is-enabled');bar.classList.remove('is-disabled');
+    
+    if (dot) { dot.classList.add('is-enabled');dot.classList.remove('is-disabled'); }
+    if (txt) { txt.textContent = 'Alertas sonoras activadas';txt.classList.add('is-enabled');txt.classList.remove('is-disabled'); }
+  } else {
+    bar.classList.add('is-disabled');bar.classList.remove('is-enabled');
+    
+    if (dot) { dot.classList.add('is-disabled');dot.classList.remove('is-enabled'); }
+    if (txt) { txt.textContent = 'Alertas sonoras desactivadas';txt.classList.add('is-disabled');txt.classList.remove('is-enabled'); }
+  }
+}
+
+// Countdown display
+function updateCountdown() {
+  const el = document.getElementById('notif-next-text');
+  if (!el) return;
+  if (!notifSettings.sound_enabled) { el.textContent = '— Alertas desactivadas'; return; }
+  _nextAlertIn = Math.max(0, _nextAlertIn - 1);
+  el.textContent = `Próxima alerta en ${_nextAlertIn} s`;
+}
+setInterval(updateCountdown, 1000);
+
+// ==================== PERIODIC ALERT TIMER ====================
+
+function restartPeriodicTimer() {
+  if (_periodicTimer) clearInterval(_periodicTimer);
+  _nextAlertIn = notifSettings.interval_sec;
+  if (!notifSettings.sound_enabled) return;
+  _periodicTimer = setInterval(() => {
+    _nextAlertIn = notifSettings.interval_sec;
+    if (notifSettings.sound_enabled && !_soundLock) {
+      playSound(_soundType, notifSettings.duration_sec, notifSettings.volume);
+      addNotifLog('Alerta periódica', 'info');
+    }
+  }, notifSettings.interval_sec * 1000);
+}
+
+// ==================== TEST FUNCTIONS ====================
+
+function testSound() {
+  // Resume AudioContext on first user click
+  if (_audioCtx && _audioCtx.state === 'suspended') _audioCtx.resume();
+  playSound(_soundType, notifSettings.duration_sec, notifSettings.volume);
+  addNotifLog('▶ Prueba de sonido: ' + _soundType, 'info');
+}
+
+function testUnsafeWarning() {
+  playUnsafeModeSound(notifSettings.unsafe_duration_sec, notifSettings.volume);
+  showUnsafeModeVisual(notifSettings.unsafe_duration_sec * 1000);
+  addNotifLog('Vista previa de la advertencia de modo sin bloqueos', 'warning');
+}
+
+// ==================== UNSAFE MODE WARNING ====================
+
+function triggerUnsafeModeWarning() {
+  if (!notifSettings.unsafe_mode_enabled) return;
+  if (_soundLock) return;
+  playUnsafeModeSound(notifSettings.unsafe_duration_sec, notifSettings.volume);
+  showUnsafeModeVisual(notifSettings.unsafe_duration_sec * 1000);
+  addNotifLog('Advertencia: modo sin bloqueos activado', 'warning');
+}
+
+function showUnsafeModeVisual(durationMs) {
+  const overlay = document.getElementById('unsafe-mode-overlay');
+  if (!overlay) return;
+  overlay.classList.add('is-visible');
+  setTimeout(() => { overlay.classList.remove('is-visible'); }, durationMs);
+}
+
+// (safe mode change detection merged into main sync_update handler below)
+
+// ==================== LOG ====================
+
+function addNotifLog(msg, level='info') {
+  const now = new Date().toLocaleTimeString((document.documentElement.lang || 'es'));
+  _notifLog.unshift({ time: now, msg, level });
+  if (_notifLog.length > 50) _notifLog.pop();
+  renderNotifLog();
+}
+
+function renderNotifLog() {
+  const el = document.getElementById('notif-log');
+  if (!el) return;
+  const colors = { info: 'var(--accent-cyan)', warning: 'var(--accent-orange)', error: 'var(--accent-red)' };
+  el.innerHTML = _notifLog.slice(0, 20).map(e =>
+    `<div class="siem-inline-e683082a">
+      <span class="siem-inline-7c769659">${escHtml(e.time)}</span>
+      <span class="siem-notif-level-${Object.prototype.hasOwnProperty.call(colors,e.level)?e.level:'default'}"> ${escHtml(e.msg)}</span>
+    </div>`
+  ).join('') || '<span class="siem-inline-d6fd0f2a">No hay notificaciones</span>';
+}
+
+// ==================== INIT NOTIFICATIONS ====================
+// Called after DOM load + settings loaded
+function initNotifications() {
+  loadNotifSettings();
+  restartPeriodicTimer();
+  addNotifLog('Sistema de alertas preparado', 'info');
+}
+
+// ==================== INIT ====================
+window.addEventListener('load',()=>{
+  loadBlacklist();loadWhitelist();loadSuspicious();loadMacAddresses();
+  loadHardwareInfo();loadSecuritySettings();
+  initNotifications();
+  loadDashboardWidgets();
+});
+
+// ==================== SECURITY SETTINGS SYNC ====================
+function updateSecuritySetting(key, value) {
+  fetch('/api/v1/security/settings', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({[key]: value})
+  });
+}
+function loadSecuritySettings() {
+  fetch('/api/v1/security/settings').then(r=>r.json()).then(d=>{
+    const m = {
+      'detect_port_scan':      'detect-portscan',
+      'detect_brute_force':    'detect-bruteforce',
+      'detect_traffic_spikes': 'detect-spikes',
+      'detect_realtime':       'detect-realtime',
+    };
+    Object.entries(m).forEach(([k,id])=>{
+      const el = document.getElementById(id);
+      if(el) el.checked = d[k] !== false;
+    });
+  });
+}
+
+// ==================== MINI-SIEM: HELPERS ====================
+function fmtBytes(n){
+  n = n||0;
+  if(n < 1024) return n+' B';
+  if(n < 1024*1024) return (n/1024).toFixed(1)+' KB';
+  if(n < 1024*1024*1024) return (n/1024/1024).toFixed(1)+' MB';
+  return (n/1024/1024/1024).toFixed(2)+' GB';
+}
+function fmtDuration(sec){
+  if(sec===null||sec===undefined) return '—';
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  if(h>0) return h+'h '+m+'m';
+  if(m>0) return m+'m '+s+'s';
+  return s+'s';
+}
+function fmtTime(iso){
+  if(!iso) return '—';
+  try{ const d=new Date(iso); return d.toLocaleString('en-GB',{hour12:false}); }catch(e){return iso;}
+}
+function escHtml(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeClassToken(value){
+  return String(value??'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,40);
+}
+function csvCell(value){
+  let text=String(value??'');
+  if(/^[\s\u0000-\u001f\ufeff]*[=+@-]/.test(text)) text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+}
+function logoutOperator(){
+  getCsrfToken().then(token=>{
+    const form=document.createElement('form');
+    form.method='POST'; form.action='/auth/logout';
+    const input=document.createElement('input');
+    input.type='hidden'; input.name='csrf_token'; input.value=token;
+    form.appendChild(input); document.body.appendChild(form); form.submit();
+  }).catch(()=>alert('No se pudo validar la sesión. Actualiza la página e inténtalo de nuevo.'));
+}
+const nativeFetch=window.fetch.bind(window);
+let csrfTokenPromise=null;
+function getCsrfToken(){
+  if(!csrfTokenPromise){
+    csrfTokenPromise=nativeFetch('/auth/csrf',{credentials:'same-origin'})
+      .then(response=>{if(!response.ok)throw new Error('CSRF token unavailable');return response.json();})
+      .then(data=>{if(typeof data.csrf_token!=='string'||data.csrf_token.length<32)throw new Error('Invalid CSRF token');return data.csrf_token;});
+  }
+  return csrfTokenPromise;
+}
+window.fetch=async function(input,init={}){
+  const method=String(init.method||(input instanceof Request?input.method:'GET')).toUpperCase();
+  if(!['GET','HEAD','OPTIONS'].includes(method)){
+    const token=await getCsrfToken();
+    const headers=new Headers(init.headers||(input instanceof Request?input.headers:undefined));
+    headers.set('X-CSRF-Token',token);
+    init={...init,headers,credentials:'same-origin'};
+  }
+  const response=await nativeFetch(input,init);
+  if(response.status===403 && !['GET','HEAD','OPTIONS'].includes(method)){
+    const notice=document.getElementById('read-only-notice');
+    if(notice) notice.textContent='MODO SOLO LECTURA: la operación solicitada está deshabilitada por la política de seguridad vigente.';
+  }
+  return response;
+};
+
+document.addEventListener('click',event=>{
+  const backdrop=event.target && event.target.closest ? event.target.closest('[data-backdrop-close]') : null;
+  if(backdrop && event.target===backdrop){
+    if(backdrop.dataset.backdropClose==='ph') phCloseModal();
+    if(backdrop.dataset.backdropClose==='fa') faCloseModal();
+    return;
+  }
+  const target=event.target && event.target.closest ? event.target.closest('[data-action]') : null;
+  if(!target) return;
+  const value=target.dataset.value;
+  switch(target.dataset.action){
+    case 'logout': logoutOperator(); break;
+    case 'show-panel': showPanel(target.dataset.panel||'dashboard'); break;
+    case 'block-mac-input': blockMAC(); break;
+    case 'confirm-kill': confirmKill(target.dataset.force==='true'); break;
+    case 'cancel-kill': cancelKill(); break;
+    case 'clear-all-alerts': clearAllAlerts(); break;
+    case 'add-to-blacklist': addToBlacklist(); break;
+    case 'add-to-whitelist': addToWhitelist(); break;
+    case 'clear-suspicious-all': clearSuspicious(); break;
+    case 'export-security-log': exportSecurityLog(); break;
+    case 'refresh-security-lists': loadBlacklist(); loadWhitelist(); loadSuspicious(); break;
+    case 'set-intensity': setIntensity(target.dataset.level||'low'); break;
+    case 'start-simulation': startSimulation(); break;
+    case 'stop-simulation': stopSimulation(); break;
+    case 'toggle-sync-mode': toggleSyncMode(); break;
+    case 'ph-apply-filters': phApplyFilters(); break;
+    case 'ph-reset-filters': phResetFilters(); break;
+    case 'ph-prev-page': phPrevPage(); break;
+    case 'ph-next-page': phNextPage(); break;
+    case 'ph-close-modal': phCloseModal(); break;
+    case 'fa-apply-filters': faApplyFilters(); break;
+    case 'fa-reset-filters': faResetFilters(); break;
+    case 'fa-prev-page': faPrevPage(); break;
+    case 'fa-next-page': faNextPage(); break;
+    case 'fa-close-modal': faCloseModal(); break;
+    case 'clear-logs-display': clearLogsDisplay(); break;
+    case 'download-logs': downloadLogs(); break;
+    case 'test-sound': testSound(); break;
+    case 'set-sound-type': setSoundType(target.dataset.sound||'beep'); break;
+    case 'test-unsafe-warning': testUnsafeWarning(); break;
+    case 'request-kill': requestKill(Number(target.dataset.pid)||0,target.dataset.name||''); break;
+    case 'unblock-mac': unblockMAC(value||''); break;
+    case 'block-mac': blockMACDirect(value||''); break;
+    case 'add-blacklist-suspicious': addBlacklistFromSuspicious(value||''); break;
+    case 'clear-suspicious': clearOneSuspicious(value||''); break;
+    case 'remove-blacklist': removeBlacklist(value||''); break;
+    case 'remove-whitelist': removeWhitelist(value||''); break;
+    case 'ph-details': phShowDetails(Number(target.dataset.id)||0); break;
+    case 'fa-details': faShowDetails(Number(target.dataset.id)||0); break;
+    default: return;
+  }
+  event.preventDefault();
+});
+
+document.addEventListener('change',event=>{
+  const target=event.target;
+  if(!target || !target.dataset) return;
+  switch(target.dataset.changeAction){
+    case 'render-processes': renderProcesses(); break;
+    case 'security-setting': updateSecuritySetting(target.dataset.setting||'',Boolean(target.checked)); break;
+    case 'filter-logs': filterLogs(); break;
+    case 'save-notif-settings': saveNotifSettings(); break;
+    default: return;
+  }
+});
+
+document.addEventListener('input',event=>{
+  const target=event.target;
+  if(!target || !target.dataset) return;
+  switch(target.dataset.inputAction){
+    case 'filter-processes': filterProcesses(target.value); break;
+    case 'notification-slider': {
+      const display=document.getElementById(target.dataset.displayId||'');
+      let value=target.value;
+      if(target.dataset.format==='decimal') value=Number(value).toFixed(1);
+      if(display) display.textContent=value+(target.dataset.suffix||'');
+      if(target.dataset.save==='true') saveNotifSettings();
+      break;
+    }
+    default: return;
+  }
+});
+
+// ==================== PROCESS HISTORY PAGE ====================
+let phPage = 1;
+let phTotalPages = 1;
+
+function phBuildQuery(){
+  const params = new URLSearchParams();
+  params.set('page', phPage);
+  params.set('per_page', 25);
+  const name = document.getElementById('ph-f-name')?.value.trim();
+  const pid = document.getElementById('ph-f-pid')?.value.trim();
+  const status = document.getElementById('ph-f-status')?.value;
+  const start = document.getElementById('ph-f-start')?.value;
+  const end = document.getElementById('ph-f-end')?.value;
+  if(name) params.set('process_name', name);
+  if(pid) params.set('pid', pid);
+  if(status && status!=='all') params.set('status', status);
+  if(start) params.set('start', start);
+  if(end) params.set('end', end);
+  return params.toString();
+}
+
+function phLoadSummary(){
+  fetch('/api/v1/siem/processes/summary').then(r=>r.json()).then(d=>{
+    set('ph-active', d.active_processes ?? 0);
+    set('ph-today', d.processes_today ?? 0);
+    set('ph-total', d.total_records ?? 0);
+    set('ph-conns', d.total_connections ?? 0);
+    set('ph-upload', fmtBytes(d.total_upload_bytes));
+    set('ph-download', fmtBytes(d.total_download_bytes));
+    set('ph-ips', d.unique_remote_ips ?? 0);
+  }).catch(()=>{});
+}
+
+function phLoadTable(){
+  fetch('/api/v1/siem/processes/list?'+phBuildQuery()).then(r=>r.json()).then(d=>{
+    phTotalPages = d.pages || 1;
+    const tbody = document.getElementById('ph-table');
+    if(!tbody) return;
+    if(!d.items || d.items.length===0){
+      tbody.innerHTML = '<tr><td colspan="10" class="empty-state">No hay registros de procesos</td></tr>';
+    } else {
+      tbody.innerHTML = d.items.map(p=>`
+        <tr class="siem-inline-c4e1b13c" data-action="ph-details" data-id="${Number(p.id)||0}">
+          <td>${escHtml(p.process_name)}</td>
+          <td class="mono">${Number(p.pid)||0}</td>
+          <td class="mono">${escHtml(fmtTime(p.start_time))}</td>
+          <td class="mono">${escHtml(fmtTime(p.end_time))}</td>
+          <td>${fmtDuration(p.duration_seconds)}</td>
+          <td class="siem-inline-a19b960e">${fmtBytes(p.total_bytes_sent)}</td>
+          <td class="siem-inline-73d7f932">${fmtBytes(p.total_bytes_received)}</td>
+          <td>${Number(p.connections_count)||0}</td>
+          <td>${Number(p.remote_ip_count)||0}</td>
+          <td><span class="badge-status ${p.is_active?'s-established':'s-none'}">${p.is_active?'Active':'Finished'}</span></td>
+        </tr>`).join('');
+    }
+    set('ph-page-info', `Página ${d.page} de ${d.pages} — Total: ${d.total}`);
+  }).catch(()=>{
+    const tbody = document.getElementById('ph-table');
+    if(tbody) tbody.innerHTML = '<tr><td colspan="10" class="empty-state">No se pudo cargar el historial de procesos.</td></tr>';
+  });
+}
+
+function phApplyFilters(){ phPage=1; phLoadTable(); }
+function phResetFilters(){
+  ['ph-f-name','ph-f-pid','ph-f-start','ph-f-end'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  const st=document.getElementById('ph-f-status'); if(st) st.value='all';
+  phPage=1; phLoadTable();
+}
+function phPrevPage(){ if(phPage>1){phPage--; phLoadTable();} }
+function phNextPage(){ if(phPage<phTotalPages){phPage++; phLoadTable();} }
+
+function phShowDetails(id){
+  id=Number.isSafeInteger(Number(id))?Number(id):0;
+  if(id<=0)return;
+  fetch(`/api/v1/siem/processes/${Number(id)}/details`).then(r=>r.json()).then(d=>{
+    if(d.error){ alert(d.error); return; }
+    const p = d.process;
+    const connRows = (d.connections||[]).map(c=>`
+      <tr><td class="mono">${escHtml(c.remote_ip)}</td><td class="mono">${Number(c.remote_port)||0}</td><td>${escHtml(c.protocol)}</td>
+      <td class="mono">${escHtml(fmtTime(c.first_seen))}</td><td class="mono">${escHtml(fmtTime(c.last_seen))}</td>
+      <td class="siem-inline-a19b960e">${fmtBytes(c.bytes_sent)}</td><td class="siem-inline-73d7f932">${fmtBytes(c.bytes_received)}</td></tr>`).join('');
+    document.getElementById('ph-modal-body').innerHTML = `
+      <table class="info-table siem-inline-0d47d56a">
+        <tr><td class="lbl">Process</td><td>${escHtml(p.process_name)} (PID ${Number(p.pid)||0})</td></tr>
+        <tr><td class="lbl">User</td><td>${escHtml(p.username)}</td></tr>
+        <tr><td class="lbl">Start / End</td><td class="mono">${escHtml(fmtTime(p.start_time))} > ${escHtml(fmtTime(p.end_time))}</td></tr>
+        <tr><td class="lbl">Duration</td><td>${fmtDuration(p.duration_seconds)}</td></tr>
+        <tr><td class="lbl">Peak CPU / RAM</td><td>${Number(p.peak_cpu_percent)||0}% / ${Number(p.peak_memory_percent)||0}%</td></tr>
+        <tr><td class="lbl">Unique IPs</td><td>${escHtml((d.unique_ips||[]).join(', ')||'—')}</td></tr>
+        <tr><td class="lbl">Ports</td><td>${escHtml((d.unique_ports||[]).join(', ')||'—')}</td></tr>
+        <tr><td class="lbl">Protocols</td><td>${escHtml((d.protocols||[]).join(', ')||'—')}</td></tr>
+      </table>
+      <div class="siem-inline-6ef6ab0b">Conexiones (${(d.connections||[]).length})</div>
+      <div class="siem-inline-0b853a1b"><table class="data-table"><thead><tr><th>Remote IP</th><th>Port</th><th>Protocol</th><th>First Seen</th><th>Last Seen</th><th>Sent</th><th>Received</th></tr></thead>
+      <tbody>${connRows || '<tr><td colspan="7" class="empty-state">Sin  Conns</td></tr>'}</tbody></table></div>
+      <div class="siem-inline-930697d3">
+        <a href="/export/processes/${Number(id)}?format=csv" class="action-btn siem-inline-7ce566d9">CSV</a>
+        <a href="/export/processes/${Number(id)}?format=xlsx" class="action-btn siem-inline-7ce566d9">XLSX</a>
+        <a href="/export/processes/${Number(id)}?format=json" class="action-btn siem-inline-7ce566d9">JSON</a>
+        <a href="/export/processes/${Number(id)}?format=pdf" class="action-btn siem-inline-7ce566d9">PDF</a>
+      </div>`;
+    document.getElementById('ph-modal').classList.add('is-open');
+  }).catch(()=>alert('No se pudieron cargar los detalles del proceso.'));
+}
+function phCloseModal(){ document.getElementById('ph-modal').classList.remove('is-open'); }
+
+// ==================== FILE ACTIVITY PAGE ====================
+let faPage = 1;
+let faTotalPages = 1;
+
+function faBuildQuery(){
+  const params = new URLSearchParams();
+  params.set('page', faPage);
+  params.set('per_page', 25);
+  const op = document.getElementById('fa-f-op')?.value;
+  const proc = document.getElementById('fa-f-process')?.value.trim();
+  const pid = document.getElementById('fa-f-pid')?.value.trim();
+  const file = document.getElementById('fa-f-file')?.value.trim();
+  if(op) params.set('operation', op);
+  if(proc) params.set('process_name', proc);
+  if(pid) params.set('pid', pid);
+  if(file) params.set('file_name', file);
+  return params.toString();
+}
+
+function faLoadSummary(){
+  fetch('/api/v1/siem/files/summary').then(r=>r.json()).then(d=>{
+    set('fa-total', d.total_events ?? 0);
+    set('fa-reads', d.reads ?? 0);
+    set('fa-writes', d.writes ?? 0);
+    set('fa-creates', d.creates ?? 0);
+    set('fa-deletes', d.deletes ?? 0);
+    set('fa-renames', d.renames ?? 0);
+  }).catch(()=>{});
+}
+
+const FA_OP_COLORS = {read:'var(--accent-blue)',write:'var(--accent-green)',create:'var(--accent-cyan)',delete:'var(--accent-red)',rename:'var(--accent-yellow)'};
+function safeOperation(value){
+  const operation=String(value||'').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(FA_OP_COLORS,operation)?operation:'unknown';
+}
+
+function faLoadTable(){
+  fetch('/api/v1/siem/files/list?'+faBuildQuery()).then(r=>r.json()).then(d=>{
+    faTotalPages = d.pages || 1;
+    const tbody = document.getElementById('fa-table');
+    if(!tbody) return;
+    if(!d.items || d.items.length===0){
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No hay eventos de archivos para esta consulta. Si esperabas resultados, revisa los filtros y las carpetas configuradas.</td></tr>';
+    } else {
+      tbody.innerHTML = d.items.map(f=>`
+        <tr class="siem-inline-c4e1b13c" data-action="fa-details" data-id="${Number(f.id)||0}">
+          <td class="mono">${escHtml(fmtTime(f.timestamp))}</td>
+          <td>${escHtml(f.process_name)}</td>
+          <td class="mono">${Number(f.pid)||0}</td>
+          <td><span class="siem-op-${safeOperation(f.operation)}">${escHtml(String(f.operation||"").toUpperCase())}</span></td>
+          <td class="mono siem-inline-2ea062a5" title="${escHtml(f.file_path)}">${escHtml(f.file_path)}</td>
+          <td>${escHtml(f.user)}</td>
+        </tr>`).join('');
+    }
+    set('fa-page-info', `Página ${d.page} de ${d.pages} — Total: ${d.total}`);
+  }).catch(()=>{
+    const tbody = document.getElementById('fa-table');
+    if(tbody) tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No se pudieron cargar los eventos de archivos.</td></tr>';
+  });
+}
+
+function faApplyFilters(){ faPage=1; faLoadTable(); }
+function faResetFilters(){
+  ['fa-f-process','fa-f-pid','fa-f-file'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  const op=document.getElementById('fa-f-op'); if(op) op.value='';
+  faPage=1; faLoadTable();
+}
+function faPrevPage(){ if(faPage>1){faPage--; faLoadTable();} }
+function faNextPage(){ if(faPage<faTotalPages){faPage++; faLoadTable();} }
+
+function faShowDetails(id){
+  id=Number.isSafeInteger(Number(id))?Number(id):0;
+  if(id<=0)return;
+  fetch(`/api/v1/siem/files/${Number(id)}/details`).then(r=>r.json()).then(d=>{
+    if(d.error){ alert(d.error); return; }
+    const ev = d.event;
+    const proc = d.related_process;
+    const netRows = (d.related_network||[]).map(n=>`
+      <tr><td class="mono">${escHtml(n.remote_ip)}</td><td class="mono">${Number(n.remote_port)||0}</td><td>${escHtml(n.protocol)}</td></tr>`).join('');
+    document.getElementById('fa-modal-body').innerHTML = `
+      <table class="info-table siem-inline-0d47d56a">
+        <tr><td class="lbl">Full Path</td><td class="mono siem-inline-36a07a2c">${escHtml(ev.file_path)}</td></tr>
+        <tr><td class="lbl">Operation</td><td class="siem-op-${safeOperation(ev.operation)}">${escHtml(String(ev.operation||"").toUpperCase())}</td></tr>
+        <tr><td class="lbl">Timestamp</td><td class="mono">${escHtml(fmtTime(ev.timestamp))}</td></tr>
+        <tr><td class="lbl">User</td><td>${escHtml(ev.user)}</td></tr>
+        <tr><td class="lbl">Size Before / After</td><td>${Number(ev.file_size_before)||0} / ${Number(ev.file_size_after)||0} bytes</td></tr>
+        <tr><td class="lbl">Hash Before</td><td class="mono siem-inline-4e932b65">${escHtml(ev.hash_before||'—')}</td></tr>
+        <tr><td class="lbl">Hash After</td><td class="mono siem-inline-4e932b65">${escHtml(ev.hash_after||'—')}</td></tr>
+        <tr><td class="lbl">Proceso relacionado</td><td>${proc ? escHtml(proc.process_name)+' (PID '+(Number(proc.pid)||0)+', '+(proc.is_active?'Activo':'Finalizado')+')' : 'Proceso no identificado'}</td></tr>
+      </table>
+      <div class="siem-inline-6ef6ab0b">Related Network Activity (±5 min)</div>
+      <div class="siem-inline-0b853a1b"><table class="data-table"><thead><tr><th>Remote IP</th><th>Port</th><th>Protocol</th></tr></thead>
+      <tbody>${netRows || '<tr><td colspan="3" class="empty-state">No se observó actividad de red relacionada en el intervalo consultado.</td></tr>'}</tbody></table></div>`;
+    document.getElementById('fa-modal').classList.add('is-open');
+  }).catch(()=>alert('No se pudieron cargar los detalles del evento de archivo.'));
+}
+function faCloseModal(){ document.getElementById('fa-modal').classList.remove('is-open'); }
+
+// ==================== THREAD INSPECTOR PAGE ====================
+function tiLoadCards(){
+  fetch('/api/v1/siem/threads/inspector').then(r=>r.json()).then(list=>{
+    const container = document.getElementById('ti-cards');
+    if(!container) return;
+    container.innerHTML = list.map(t=>{
+      const statusText = t.running ? 'Running' : 'Stopped';
+      return `
+      <div class="card-glass">
+        <div class="card-title siem-inline-eb773102">
+          <span><i class="bi bi-cpu"></i>${escHtml(t.name)}</span>
+          <span class="siem-thread-inspector-status ${t.running?'is-running':'is-stopped'}">
+            <span class="siem-thread-inspector-dot ${t.running?'is-running':'is-stopped'}"></span>${statusText}
+          </span>
+        </div>
+        <table class="info-table siem-inline-355e4ccf">
+          <tr><td class="lbl">Running Time</td><td>${escHtml(fmtDuration(t.running_time_seconds))}</td></tr>
+          <tr><td class="lbl">Last Activity</td><td>${t.last_activity_seconds_ago!==null ? (Number(t.last_activity_seconds_ago)||0)+'s ago' : '—'}</td></tr>
+          <tr><td class="lbl">Events Processed</td><td class="mono">${Number(t.events_processed)||0}</td></tr>
+          <tr><td class="lbl">Database Writes</td><td class="mono">${Number(t.db_writes)||0}</td></tr>
+          <tr><td class="lbl">Errors Count</td><td class="mono ${t.errors_count>0?'siem-thread-error':'siem-thread-no-error'}">${Number(t.errors_count)||0}</td></tr>
+          <tr><td class="lbl">Last Error</td><td class="siem-inline-79ec22d6">${t.last_error ? escHtml(t.last_error.message) : '—'}</td></tr>
+        </table>
+      </div>`;
+    }).join('');
+  }).catch(()=>{
+    const c = document.getElementById('ti-cards');
+    if(c) c.innerHTML = '<div class="empty-state">No se pudo cargar el estado de los hilos.</div>';
+  });
+}
+
+// ==================== DASHBOARD WIDGETS ====================
+function loadDashboardWidgets(){
+  fetch('/api/v1/siem/dashboard/widgets').then(r=>r.json()).then(d=>{
+    const rp = document.getElementById('w-recent-processes');
+    if(rp){
+      rp.innerHTML = (d.recent_process_events||[]).length ? d.recent_process_events.map(p=>`
+        <div class="mac-row"><span>${escHtml(p.process_name)} <span class="mono siem-inline-7c769659">PID ${Number(p.pid)||0}</span></span>
+        <span class="siem-process-state ${p.is_active?'is-active':'is-finished'}">${p.is_active?'Active':'Finished'}</span></div>
+      `).join('') : '<div class="empty-state">Sin datos</div>';
+    }
+    const rf = document.getElementById('w-recent-files');
+    if(rf){
+      rf.innerHTML = (d.recent_file_events||[]).length ? d.recent_file_events.map(f=>`
+        <div class="mac-row"><span class="siem-op-${safeOperation(f.operation)}">${escHtml(String(f.operation||'').toUpperCase())}</span>
+        <span class="mono siem-inline-52652ce1" title="${escHtml(f.file_path)}">${escHtml(f.file_path.split('/').pop())}</span></div>
+      `).join('') : '<div class="empty-state">No hay eventos de archivos disponibles.</div>';
+    }
+    const tn = document.getElementById('w-top-network');
+    if(tn){
+      tn.innerHTML = (d.top_network_processes||[]).length ? d.top_network_processes.map(p=>`
+        <div class="mac-row"><span>${escHtml(p.process_name)} <span class="mono siem-inline-7c769659">PID ${Number(p.pid)||0}</span></span>
+        <span class="mono siem-inline-a37ae6de">${escHtml(fmtBytes((Number(p.total_bytes_sent)||0)+(Number(p.total_bytes_received)||0)))}</span></div>
+      `).join('') : '<div class="empty-state">Sin datos</div>';
+    }
+    const af = document.getElementById('w-active-files');
+    if(af){
+      af.innerHTML = (d.most_active_files||[]).length ? d.most_active_files.map(f=>`
+        <div class="mac-row"><span class="mono siem-inline-d7f425e5" title="${escHtml(f.file_path)}">${escHtml(f.file_path.split('/').pop())}</span>
+        <span class="siem-inline-0247d4c1">${Number(f.event_count)||0} events</span></div>
+      `).join('') : '<div class="empty-state">Sin datos</div>';
+    }
+    const stats = d.database_stats || {};
+    set('w-db-processes', stats.process_records ?? '—');
+    set('w-db-files', stats.file_events ?? '—');
+    set('w-db-connections', stats.network_connections ?? '—');
+    set('w-db-size', fmtBytes(stats.database_size_bytes));
+  }).catch(()=>{});
+}
+</script>
+
+</body>
+</html>

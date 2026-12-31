@@ -1,0 +1,304 @@
+name: Security checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned Gitleaks CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="8.24.3"
+          archive="gitleaks_${version}_linux_x64.tar.gz"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "$RUNNER_TEMP/${archive}"
+          curl --fail --silent --show-error --location "${base}/gitleaks_${version}_checksums.txt" --output "$RUNNER_TEMP/gitleaks_checksums.txt"
+          grep -E "  ${archive}$" "$RUNNER_TEMP/gitleaks_checksums.txt" > "$RUNNER_TEMP/gitleaks_checksum.txt"
+          test -s "$RUNNER_TEMP/gitleaks_checksum.txt"
+          (cd "$RUNNER_TEMP" && sha256sum --check --strict gitleaks_checksum.txt)
+          tar -xzf "$RUNNER_TEMP/${archive}" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+      - name: Scan all fetched Git history for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 2 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks-history.sarif" --log-opts="--all"
+      - name: Scan checked-out files for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gitleaks" dir --redact --verbose --exit-code 2 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks-files.sarif" .
+
+  python-security:
+    name: Python static and dependency checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install audit tools
+        run: python -m pip install --disable-pip-version-check "bandit==1.9.4" "pip-audit==2.10.1"
+      - name: Bandit
+        run: bandit -r app -x tests -ll
+      - name: Dependency audit
+        run: pip-audit -r requirements-lock.txt
+
+  unit-tests:
+    name: Unit tests and repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install application and test dependencies
+        run: python -m pip install --require-hashes -r requirements-lock.txt
+      - name: Run available unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Audit curated snapshot for personal-data indicators
+        if: hashFiles('scripts/public-snapshot-manifest.txt') != ''
+        run: python scripts/audit_public_snapshot_privacy.py
+      - name: Generate Python license evidence inventory
+        run: python scripts/audit_python_licenses.py --lock requirements-lock.txt --output "$RUNNER_TEMP/python-license-audit-linux.json" --license-archive "$RUNNER_TEMP/python-license-bundle-linux.zip"
+      - name: Upload Linux Python license inventory
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-license-audit-linux
+          path: ${{ runner.temp }}/python-license-audit-linux.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Linux Python license text bundle
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-license-bundle-linux
+          path: ${{ runner.temp }}/python-license-bundle-linux.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("app/templates/dashboard.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          inline = "\n".join(scripts)
+          Path("/tmp/mini-siem-dashboard.js").write_text(inline, encoding="utf-8")
+          PY
+          node --check /tmp/mini-siem-dashboard.js
+      - name: Verify exact CDN Subresource Integrity hashes
+        run: node scripts/verify_frontend_sri.mjs
+      - name: Compile tracked Python sources
+        run: python -m compileall -q app tests
+      - name: Reject tracked runtime artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -Ei '(^|/)(\.env($|\.)|.*\.(db|sqlite|sqlite3)(-(wal|shm|journal))?|.*\.(log|pyc|pyo)|id_rsa|.*\.pem|.*\.key)$'; then
+            echo "Prohibited runtime or secret-like artifact is tracked."
+            exit 1
+          fi
+
+  windows-credential-vault:
+    name: Windows Credential Manager backend smoke test
+    needs: dependency-lock
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned Windows lock generator
+        run: python -m pip install --disable-pip-version-check "pip<26" pip-tools==7.6.2
+      - name: Generate Windows dependency lock candidate
+        shell: pwsh
+        run: |
+          $generated = Join-Path $env:RUNNER_TEMP "requirements-lock-windows.generated.txt"
+          # Seed with the tracked lock so new upstream releases alone do not fail CI.
+          Copy-Item requirements-lock-windows.txt $generated
+          pip-compile --generate-hashes --resolver=backtracking --strip-extras --index-url=https://pypi.org/simple --output-file=$generated requirements.txt
+      - name: Upload Windows dependency lock candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-dependency-lock-candidate-windows
+          path: ${{ runner.temp }}/requirements-lock-windows.generated.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify Windows dependency lock is current
+        shell: pwsh
+        run: |
+          $generated = Join-Path $env:RUNNER_TEMP "requirements-lock-windows.generated.txt"
+          @'
+          import re
+          import sys
+          from pathlib import Path
+          def pins(path):
+              text = Path(path).read_text(encoding="utf-8")
+              return {re.sub(r"[-_.]+", "-", m.group(1).lower()): m.group(2) for m in re.finditer(r"(?m)^([A-Za-z0-9_.-]+)==([0-9][A-Za-z0-9.+!-]*)", text)}
+          tracked = pins("requirements-lock-windows.txt")
+          generated = pins(sys.argv[1])
+          if tracked != generated:
+              print("Tracked Windows lock package pins differ from requirements.txt resolution.")
+              print("Only tracked:", sorted(set(tracked.items()) - set(generated.items())))
+              print("Only generated:", sorted(set(generated.items()) - set(tracked.items())))
+              raise SystemExit(1)
+          print(f"Verified {len(tracked)} Windows package pins.")
+          '@ | python - $generated
+      - name: Verify Windows hash-locked installation
+        run: python -m pip install --dry-run --require-hashes -r requirements-lock-windows.txt
+      - name: Install application and native credential dependencies
+        run: python -m pip install --require-hashes -r requirements-lock-windows.txt
+      - name: Run full integration and security suite on Windows
+        run: python -m unittest discover -s tests -v
+      - name: Generate Windows Python license evidence inventory
+        run: python scripts/audit_python_licenses.py --lock requirements-lock-windows.txt --output "$env:RUNNER_TEMP/python-license-audit-windows.json" --license-archive "$env:RUNNER_TEMP/python-license-bundle-windows.zip"
+      - name: Upload Windows Python license inventory
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-license-audit-windows
+          path: ${{ runner.temp }}/python-license-audit-windows.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Windows Python license text bundle
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-license-bundle-windows
+          path: ${{ runner.temp }}/python-license-bundle-windows.zip
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify read-only data ACL checker
+        shell: pwsh
+        run: ./tests/test_data_acl.ps1
+      - name: Verify read-only ACL SID identity resolver
+        shell: pwsh
+        run: ./tests/test_acl_identity_resolver.ps1
+      - name: Verify clean-history public snapshot helper
+        if: hashFiles('scripts/public-snapshot-manifest.txt') != ''
+        shell: pwsh
+        run: ./tests/test_public_snapshot.ps1
+      - name: Upload reviewed Windows lock
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-dependency-lock-windows
+          path: requirements-lock-windows.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  dependency-lock:
+    name: Verify hash-locked Python dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned lock generator
+        run: python -m pip install --disable-pip-version-check 'pip<26' pip-tools==7.6.2
+      - name: Generate Python dependency lock candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          generated="$RUNNER_TEMP/requirements-lock.generated.txt"
+          # Seed with the tracked lock so new upstream releases alone do not fail CI.
+          cp requirements-lock.txt "$generated"
+          pip-compile --generate-hashes --resolver=backtracking --strip-extras --index-url=https://pypi.org/simple --output-file="$generated" requirements.txt
+      - name: Upload Linux dependency lock candidate
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-dependency-lock-candidate-linux
+          path: ${{ runner.temp }}/requirements-lock.generated.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify Python dependency lock is current
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/requirements-lock.generated.txt" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          def pins(path):
+              text = Path(path).read_text(encoding="utf-8")
+              return {re.sub(r"[-_.]+", "-", m.group(1).lower()): m.group(2) for m in re.finditer(r"(?m)^([A-Za-z0-9_.-]+)==([0-9][A-Za-z0-9.+!-]*)", text)}
+          tracked = pins("requirements-lock.txt")
+          generated = pins(sys.argv[1])
+          if tracked != generated:
+              print("Tracked Python lock package pins differ from requirements.txt resolution.")
+              print("Only tracked:", sorted(set(tracked.items()) - set(generated.items())))
+              print("Only generated:", sorted(set(generated.items()) - set(tracked.items())))
+              raise SystemExit(1)
+          print(f"Verified {len(tracked)} Python package pins.")
+          PY
+      - name: Verify hash-locked installation
+        run: python -m pip install --dry-run --require-hashes -r requirements-lock.txt
+      - name: Upload reviewed Python lock
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.2
+        with:
+          name: python-dependency-lock
+          path: requirements-lock.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  dashboard-browser-xss:
+    name: Chromium dashboard XSS regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright test runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/mini-siem-browser" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/mini-siem-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Execute production dashboard sinks with hostile API and Socket.IO payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_PATH="$RUNNER_TEMP/mini-siem-browser/node_modules" node tests/browser/dashboard_xss.cjs

@@ -1,0 +1,23 @@
+title = "Mini-SIEM secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[rules.allowlist]
+description = "Exact synthetic password fixtures from historical authentication tests; only these values in these test files are exempt from the generic-api-key rule."
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^tests/test_security_auth\.py$''',
+  '''^tests/test_security_flask\.py$''',
+  '''^tests/test_security_auth_http\.py$''',
+]
+regexes = [
+  '''^a-long-test-passphrase-2026$''',
+  '''^test-passphrase-long-enough-2026$''',
+  '''^wrong-passphrase-2026$''',
+  '''^correct-horse-battery-staple-2026$''',
+]
