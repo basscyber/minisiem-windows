@@ -285,9 +285,9 @@ python-engineio==4.14.0 \
     # via
     #   -r requirements.txt
     #   python-socketio
-python-socketio==5.17.0 \
-    --hash=sha256:b5826fd2f8aa02e11347816349b74ac6b53e8a4f4e4b1cf1388e1aff19b7f3f4 \
-    --hash=sha256:c3bbfc4937dcfea7c4d1b182afa94d4a30335d153987e8f2078b344beacf95a0
+python-socketio==5.20.0 \
+    --hash=sha256:095733dc7d6812ca26befdcaba3972c54c882675fd2bfc428cc6e66bbbe38194 \
+    --hash=sha256:e4237184d9c0b528583f78efac9192c4597b9e8aba9c516a546635241dc4e73c
     # via
     #   -r requirements.txt
     #   flask-socketio
