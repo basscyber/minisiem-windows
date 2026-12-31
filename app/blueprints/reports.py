@@ -84,7 +84,7 @@ def csv_system():
     m = snap["metrics"]
     output = io.StringIO()
     writer = SafeCSVWriter(csv.writer(output))
-    writer.writerow(["Report", "Live Server Monitor - System Report"])
+    writer.writerow(["Report", "Mini-SIEM - System Report"])
     writer.writerow(["Generated At", snap["generated_at"]])
     writer.writerow([])
     writer.writerow(["Metric", "Value", "Unit"])
@@ -111,7 +111,7 @@ def csv_processes():
     snap = _get_snapshot()
     output = io.StringIO()
     writer = SafeCSVWriter(csv.writer(output))
-    writer.writerow(["Live Server Monitor - Process Report"])
+    writer.writerow(["Mini-SIEM - Process Report"])
     writer.writerow(["Generated At", snap["generated_at"]])
     writer.writerow([])
     writer.writerow(["PID", "Name", "CPU %", "RAM %", "Status", "User", "Runtime", "Threads"])
@@ -135,7 +135,7 @@ def csv_security():
     snap = _get_snapshot()
     output = io.StringIO()
     writer = SafeCSVWriter(csv.writer(output))
-    writer.writerow(["Live Server Monitor - Security Report"])
+    writer.writerow(["Mini-SIEM - Security Report"])
     writer.writerow(["Generated At", snap["generated_at"]])
     writer.writerow([])
     writer.writerow(["ID", "Timestamp", "Type", "Severity", "Source IP", "Description"])
@@ -179,7 +179,7 @@ def excel_full():
     # Sheet 1: System
     ws1 = _SafeWorksheet(wb.active)
     ws1.title = "System Metrics"
-    ws1.append(["Live Server Monitor - System Report"])
+    ws1.append(["Mini-SIEM - System Report"])
     ws1.append(["Generated At", snap["generated_at"]])
     ws1.append([])
     ws1.append(["Metric", "Value", "Unit"])
@@ -250,7 +250,7 @@ def pdf_system():
         ["Platform", metrics.get("platform", "N/A"), ""],
     ]
     output = io.BytesIO(build_table_pdf(
-        "Live Server Monitor - System Report",
+        "Mini-SIEM - System Report",
         ["Metric", "Value", "Unit"],
         rows,
     ))

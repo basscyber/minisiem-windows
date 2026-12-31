@@ -201,6 +201,20 @@ async function main() {
     };
   });
 
+  // Stored times are UTC without an offset. 00:30 does not exist in Santiago on this
+  // date (DST starts), so parsing it as local time would display the wrong hour.
+  const utcPage = await browser.newPage({ timezoneId: "America/Santiago" });
+  await utcPage.setContent("<!doctype html><title>UTC</title>");
+  const formatter = source.match(/function fmtTime\(iso\)\{[\s\S]*?\n\}/);
+  assert.ok(formatter, "dashboard time formatter must exist");
+  const times = await utcPage.evaluate(code => {
+    const format = new Function(`${code}; return fmtTime;`)();
+    return [
+      "2026-09-06T00:30:00", "2026-12-28T10:00:00.123456",
+      "2026-12-28T10:00:00Z", "2026-12-28T10:00:00-03:00", null
+    ].map(format);
+  }, formatter[0]);
+
   await browser.close();
   assert.deepEqual(result.missingTargets, [], "all expected dashboard targets should exist");
   assert.equal(result.xss, 0, "untrusted payload must not execute");
@@ -211,6 +225,10 @@ async function main() {
   ]) {
     assert.ok(value.includes(payload), "payload should remain visible as inert text");
   }
+  assert.deepEqual(times, [
+    "06/09/2026, 00:30:00 UTC", "28/12/2026, 10:00:00 UTC",
+    "28/12/2026, 10:00:00 UTC", "28/12/2026, 13:00:00 UTC", "—"
+  ], "history times must be shown in UTC and say so");
   assert.deepEqual(pageErrors, [], "dashboard script should not throw during browser execution");
   process.stdout.write("PASS: production dashboard JavaScript rendered hostile API/socket payloads as inert text in Chromium.\\n");
 }
