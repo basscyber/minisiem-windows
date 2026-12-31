@@ -65,10 +65,14 @@ def _validated_datetime_range():
     if start is not None and end is not None:
         if (start.tzinfo is None) != (end.tzinfo is None):
             raise ValueError("datetime_filters_must_use_compatible_timezones")
-    if start is not None and start.tzinfo is not None:
-        start = start.astimezone(timezone.utc).replace(tzinfo=None)
-    if end is not None and end.tzinfo is not None:
-        end = end.astimezone(timezone.utc).replace(tzinfo=None)
+    try:
+        if start is not None and start.tzinfo is not None:
+            start = start.astimezone(timezone.utc).replace(tzinfo=None)
+        if end is not None and end.tzinfo is not None:
+            end = end.astimezone(timezone.utc).replace(tzinfo=None)
+    except OverflowError:
+        # Extreme dates with an offset cannot be represented in UTC; reject them.
+        raise ValueError("invalid_datetime_filter") from None
     if start is not None and end is not None and start > end:
         raise ValueError("start_must_not_exceed_end")
     return start, end
