@@ -13,6 +13,19 @@ class DashboardSecurityTests(unittest.TestCase):
         cls.html = DASHBOARD.read_text(encoding="utf-8")
         cls.css = DASHBOARD_CSS.read_text(encoding="utf-8")
 
+    def test_history_date_filters_are_labelled_as_utc(self):
+        for field, label in (("ph-f-start", "Desde (UTC)"), ("ph-f-end", "Hasta (UTC)")):
+            tag = re.search(rf'<input[^>]*id="{field}"[^>]*>', self.html).group(0)
+            self.assertIn(f'aria-label="{label}"', tag)
+            self.assertIn(f'title="{label}"', tag)
+
+    def test_reports_and_exports_use_the_product_name(self):
+        blueprints = DASHBOARD.parents[1] / "blueprints"
+        for name in ("reports.py", "export.py"):
+            source = (blueprints / name).read_text(encoding="utf-8")
+            self.assertNotIn("Live Server Monitor", source)
+            self.assertIn("Mini-SIEM - ", source)
+
     def test_dashboard_styles_load_from_same_origin_static_asset(self):
         self.assertIn("dashboard.css", self.html)
         self.assertNotRegex(self.html, r"<style\b")

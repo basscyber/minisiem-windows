@@ -93,14 +93,14 @@ jobs:
       - name: Generate Python license evidence inventory
         run: python scripts/audit_python_licenses.py --lock requirements-lock.txt --output "$RUNNER_TEMP/python-license-audit-linux.json" --license-archive "$RUNNER_TEMP/python-license-bundle-linux.zip"
       - name: Upload Linux Python license inventory
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-license-audit-linux
           path: ${{ runner.temp }}/python-license-audit-linux.json
           if-no-files-found: error
           retention-days: 7
       - name: Upload Linux Python license text bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-license-bundle-linux
           path: ${{ runner.temp }}/python-license-bundle-linux.zip
@@ -154,7 +154,7 @@ jobs:
           Copy-Item requirements-lock-windows.txt $generated
           pip-compile --generate-hashes --resolver=backtracking --strip-extras --index-url=https://pypi.org/simple --output-file=$generated requirements.txt
       - name: Upload Windows dependency lock candidate
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dependency-lock-candidate-windows
           path: ${{ runner.temp }}/requirements-lock-windows.generated.txt
@@ -189,14 +189,14 @@ jobs:
       - name: Generate Windows Python license evidence inventory
         run: python scripts/audit_python_licenses.py --lock requirements-lock-windows.txt --output "$env:RUNNER_TEMP/python-license-audit-windows.json" --license-archive "$env:RUNNER_TEMP/python-license-bundle-windows.zip"
       - name: Upload Windows Python license inventory
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-license-audit-windows
           path: ${{ runner.temp }}/python-license-audit-windows.json
           if-no-files-found: error
           retention-days: 7
       - name: Upload Windows Python license text bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-license-bundle-windows
           path: ${{ runner.temp }}/python-license-bundle-windows.zip
@@ -213,7 +213,7 @@ jobs:
         shell: pwsh
         run: ./tests/test_public_snapshot.ps1
       - name: Upload reviewed Windows lock
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dependency-lock-windows
           path: requirements-lock-windows.txt
@@ -246,7 +246,7 @@ jobs:
           cp requirements-lock.txt "$generated"
           pip-compile --generate-hashes --resolver=backtracking --strip-extras --index-url=https://pypi.org/simple --output-file="$generated" requirements.txt
       - name: Upload Linux dependency lock candidate
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dependency-lock-candidate-linux
           path: ${{ runner.temp }}/requirements-lock.generated.txt
@@ -275,7 +275,7 @@ jobs:
       - name: Verify hash-locked installation
         run: python -m pip install --dry-run --require-hashes -r requirements-lock.txt
       - name: Upload reviewed Python lock
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dependency-lock
           path: requirements-lock.txt

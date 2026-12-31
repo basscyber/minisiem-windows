@@ -274,7 +274,7 @@ def export_all_processes():
     ]
     dict_rows = [r.to_dict() for r in records]
 
-    return _export_response(fmt, "Live Server Monitor - All Processes Export",
+    return _export_response(fmt, "Mini-SIEM - All Processes Export",
                              headers, rows, dict_rows, "all_processes", profile=profile)
 
 
@@ -326,7 +326,7 @@ def export_single_process(process_history_id):
             return _export_size_error()
         return Response(rendered, mimetype="application/json")
 
-    title = f"Live Server Monitor - Process {proc.process_name} (PID {proc.pid}) Connections"
+    title = f"Mini-SIEM - Process {proc.process_name} (PID {proc.pid}) Connections"
     return _export_response(fmt, title, headers, rows, dict_rows,
                              f"process_{proc.pid}_connections", profile=profile)
 
@@ -369,7 +369,7 @@ def export_connections_by_pid(pid):
     ]
     dict_rows = [c.to_dict() for c in connections]
 
-    return _export_response(fmt, f"Live Server Monitor - PID {pid} Connections",
+    return _export_response(fmt, f"Mini-SIEM - PID {pid} Connections",
                              headers, rows, dict_rows, f"pid_{pid}_connections", profile=profile)
 
 
@@ -435,7 +435,7 @@ def export_file_events():
     ]
     dict_rows = [r.to_dict() for r in records]
 
-    return _export_response(fmt, "Live Server Monitor - File Activity Export",
+    return _export_response(fmt, "Mini-SIEM - File Activity Export",
                              headers, rows, dict_rows, "file_events", profile=profile)
 
 

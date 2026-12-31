@@ -528,8 +528,8 @@
         <option value="active">Active Only</option>
         <option value="finished">Finished Only</option>
       </select>
-      <input type="datetime-local" id="ph-f-start" class="siem-inline-a9d2b6ad">
-      <input type="datetime-local" id="ph-f-end" class="siem-inline-a9d2b6ad">
+      <input type="datetime-local" id="ph-f-start" title="Desde (UTC)" aria-label="Desde (UTC)" class="siem-inline-a9d2b6ad">
+      <input type="datetime-local" id="ph-f-end" title="Hasta (UTC)" aria-label="Hasta (UTC)" class="siem-inline-a9d2b6ad">
       <button data-action="ph-apply-filters" class="action-btn success siem-inline-196a8976">Aplicar filtros</button>
       <button data-action="ph-reset-filters" class="action-btn siem-inline-196a8976">Restablecer filtros</button>
       <span class="siem-inline-6c769cae">
@@ -1734,7 +1734,11 @@ function fmtDuration(sec){
 }
 function fmtTime(iso){
   if(!iso) return '—';
-  try{ const d=new Date(iso); return d.toLocaleString('en-GB',{hour12:false}); }catch(e){return iso;}
+  // The API stores UTC without an offset; without the "Z" browsers assume local time.
+  const text=String(iso);
+  const d=new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)?text:text+'Z');
+  if(Number.isNaN(d.getTime())) return text;
+  return d.toLocaleString('en-GB',{hour12:false,timeZone:'UTC'})+' UTC';
 }
 function escHtml(s){
   if(s===null||s===undefined) return '';
