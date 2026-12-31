@@ -455,9 +455,9 @@ pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
     --hash=sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6
     # via cffi
-python-engineio==4.14.0 \
-    --hash=sha256:9f0fe275fb7d67bfc1a632421adf22949fd4843bd9c458c004b0a89cede302a2 \
-    --hash=sha256:eaa1e386baf9c2c7959eef7f9d9165c5ea910c5b392f5316e78d29ed073cb43d
+python-engineio==4.16.1 \
+    --hash=sha256:19294e869a77ae6c982943807c5216b806e5fc1e46ec5420607ff4b564897e71 \
+    --hash=sha256:e660612f445d0a7dc379f7191c010ba0e8eba0536d6cd5f062b71a0471b3f0de
     # via
     #   -r requirements.txt
     #   python-socketio
