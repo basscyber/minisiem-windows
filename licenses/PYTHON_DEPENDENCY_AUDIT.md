@@ -1,7 +1,7 @@
 # Python runtime dependency license inventory
 
-**Evidence run:** CI run on Linux and Windows, 2026-12-29  
-**Lock refresh:** Eventlet removed; both hash-locked files regenerated and verified.  
+**Evidence run:** CI run [#18](https://github.com/basscyber/minisiem-windows/actions/runs/52987502544) on Linux and Windows, 2026-12-31  
+**Lock refresh:** Flask-SocketIO, python-engineio, python-socketio and SQLAlchemy updated; both hash-locked files verified.  
 **Scope:** packages installed from the committed Python 3.12 runtime locks. No Python dependency wheels are vendored in this repository.
 
 This is an inventory of exact locked package metadata and the license files included in the installed Linux/Windows wheel distributions. It is not a legal opinion or approval of the Mini-SIEM project's own license. See [LICENSE_FILE_INDEX.md](python/LICENSE_FILE_INDEX.md) for retained hashes and text-file mappings.
@@ -10,8 +10,8 @@ This is an inventory of exact locked package metadata and the license files incl
 
 | Environment | Locked packages | Installed/version mismatches | SPDX expression | Legacy License field | Classifier only | Bundled license file |
 |---|---:|---:|---:|---:|---:|---:|
-| Linux | 36 | 0 | 23 | 6 | 7 | 35/36 |
-| Windows | 32 | 0 | 18 | 7 | 7 | 31/32 |
+| Linux | 36 | 0 | 26 | 4 | 6 | 35/36 |
+| Windows | 32 | 0 | 21 | 5 | 6 | 31/32 |
 
 All locked packages were installed at the exact pinned versions in the corresponding CI job. ordered-set==4.1.0 is the only package without a license file in the installed wheel on either platform. PyPI release metadata identifies MIT, and the upstream MIT-LICENSE file at release-era commit 2a49243c77d526c935341749a366762edc17aecd (2022-01-25, immediately before the 2022-01-26 PyPI release) is included as licenses/python/ordered-set-MIT.txt.
 
@@ -26,7 +26,7 @@ All locked packages were installed at the exact pinned versions in the correspon
 | et-xmlfile | 2.0.0 | MIT + PSF notice for Python standard-library-derived code | Legacy License field; both LICENCE.rst and LICENCE.python included in wheel |
 | Flask | 3.1.3 | BSD-3-Clause | SPDX expression |
 | Flask-Limiter | 4.1.1 | MIT | SPDX expression |
-| Flask-SocketIO | 5.7.0 | MIT | Classifier only |
+| Flask-SocketIO | 5.7.3 | MIT | SPDX expression |
 | Flask-SQLAlchemy | 3.1.1 | BSD | Classifier only |
 | h11 | 0.16.0 | MIT | Legacy License field |
 | itsdangerous | 2.2.0 | BSD | Classifier only |
@@ -42,10 +42,10 @@ All locked packages were installed at the exact pinned versions in the correspon
 | ordered-set | 4.1.0 | MIT | Classifier only; release-era upstream MIT text recovered and included |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | SPDX expression |
 | psutil | 7.2.2 | BSD-3-Clause | Legacy License field |
-| python-engineio | 4.14.0 | MIT | Legacy License field |
-| python-socketio | 5.17.0 | MIT | Legacy License field |
+| python-engineio | 4.16.1 | MIT | SPDX expression |
+| python-socketio | 5.20.0 | MIT | SPDX expression |
 | simple-websocket | 1.3.1 | MIT | SPDX expression |
-| SQLAlchemy | 2.1.6 | MIT | SPDX expression |
+| SQLAlchemy | 2.1.10 | MIT | SPDX expression |
 | typing-extensions | 4.16.0 | PSF-2.0 | SPDX expression |
 | Werkzeug | 3.1.9 | BSD-3-Clause | SPDX expression |
 | wrapt | 2.5.2 | BSD-2-Clause | SPDX expression |
@@ -73,6 +73,16 @@ All locked packages were installed at the exact pinned versions in the correspon
 - Eventlet was removed from requirements.txt: the application explicitly configures Socket.IO to use threading and has no Eventlet imports. Its now-unneeded transitive dependencies dnspython and greenlet disappeared from both regenerated locks.
 - The Python dependencies are installed from PyPI using hash-locked requirements. This repository does not redistribute their wheel binaries.
 - Mini-SIEM itself is released under the MIT License in the root [LICENSE](../LICENSE) file. Third-party licenses are not the project's license.
+
+## Updating this inventory
+
+The unit tests fail when a locked version changes and this inventory does not. For each dependency update:
+
+1. Download the `python-license-audit-*` and `python-license-bundle-*` artifacts from the Linux and Windows CI jobs of the update.
+2. Compare the declared license and the license file hashes of each changed package with this inventory, and read any license text that changed.
+3. Update the versions, evidence and totals here and in [LICENSE_FILE_INDEX.md](python/LICENSE_FILE_INDEX.md).
+
+The tests compare versions only. They do not check that a license is acceptable.
 
 ## Remaining legal release checks
 
