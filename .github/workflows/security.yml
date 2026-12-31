@@ -49,6 +49,11 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/gitleaks" dir --redact --verbose --exit-code 2 --report-format sarif --report-path "$RUNNER_TEMP/gitleaks-files.sarif" .
+      - name: Check files and commit metadata for personal data
+        env:
+          # On pull requests HEAD is a temporary merge commit made by GitHub.
+          AUDIT_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/audit_privacy.py --head "$AUDIT_HEAD"
 
   python-security:
     name: Python static and dependency checks
@@ -85,9 +90,6 @@ jobs:
           python-version: "3.12"
       - name: Install application and test dependencies
         run: python -m pip install --require-hashes -r requirements-lock.txt
-      - name: Audit curated snapshot for personal-data indicators
-        if: hashFiles('scripts/public-snapshot-manifest.txt') != ''
-        run: python scripts/audit_public_snapshot_privacy.py
       - name: Generate Python license evidence inventory
         run: python scripts/audit_python_licenses.py --lock requirements-lock.txt --output "$RUNNER_TEMP/python-license-audit-linux.json" --license-archive "$RUNNER_TEMP/python-license-bundle-linux.zip"
       - name: Upload Linux Python license inventory
@@ -183,6 +185,15 @@ jobs:
           '@ | python - $generated
       - name: Verify Windows hash-locked installation
         run: python -m pip install --dry-run --require-hashes -r requirements-lock-windows.txt
+      - name: Audit Windows dependencies for known vulnerabilities
+        shell: pwsh
+        run: |
+          # A separate environment keeps the audit tool out of the locked one.
+          python -m venv "$env:RUNNER_TEMP/pip-audit"
+          & "$env:RUNNER_TEMP/pip-audit/Scripts/python.exe" -m pip install --disable-pip-version-check "pip-audit==2.10.1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/pip-audit/Scripts/pip-audit.exe" --require-hashes --disable-pip -r requirements-lock-windows.txt
+          exit $LASTEXITCODE
       - name: Install application and native credential dependencies
         run: python -m pip install --require-hashes -r requirements-lock-windows.txt
       - name: Generate Windows Python license evidence inventory
@@ -210,10 +221,6 @@ jobs:
       - name: Verify read-only ACL SID identity resolver
         shell: pwsh
         run: ./tests/test_acl_identity_resolver.ps1
-      - name: Verify clean-history public snapshot helper
-        if: hashFiles('scripts/public-snapshot-manifest.txt') != ''
-        shell: pwsh
-        run: ./tests/test_public_snapshot.ps1
       - name: Upload reviewed Windows lock
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

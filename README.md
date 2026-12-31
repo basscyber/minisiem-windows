@@ -61,7 +61,8 @@ flowchart LR
 - **Browser regression testing:** Chromium-based hostile API/Socket.IO payload tests execute the production dashboard JavaScript and verify that untrusted values remain inert text.
 - **Browser login testing:** CI starts the demo application and checks sign-in, rejected credentials, the live Socket.IO session, logout and session revocation in Chromium.
 - **Operational safeguards:** deny-by-default administrative API mutations, read-only ACL inspection, read-only retention inventory, and automatic database cleanup disabled.
-- **Supply-chain checks:** pinned dependencies, platform-specific hash-locked installs, Gitleaks secret scanning, Bandit static analysis, pip-audit and frontend SRI verification.
+- **Supply-chain checks:** pinned dependencies, platform-specific hash-locked installs, Gitleaks secret scanning, Bandit static analysis, pip-audit for both the Linux and Windows locks, and frontend SRI verification.
+- **Privacy checks:** CI blocks email addresses, user profile paths, private file types and image metadata in tracked files, and commit emails that are not GitHub noreply addresses.
 
 ## Security model and limitations
 
