@@ -74,6 +74,8 @@ Mini-SIEM is designed for **one local operator on one Windows machine**:
 - Socket.IO connections and events are bound to the authenticated local session.
 - Administrative actions and retention cleanup remain disabled.
 - File monitoring is opt-in; no directories are watched by default.
+- **Known limitation (H-03):** the data-directory ACL check is not automatic. Run `scripts/verify_data_acl.ps1` manually after installing on a new machine; the application does not verify permissions at startup.
+- **Known limitation (H-04):** the login throttle counter is kept in memory, keyed by remote address, and resets when the application restarts. All local clients share the same counter, so a local process can temporarily lock out the operator.
 
 This is not a multi-user service, a multi-worker deployment, a managed SOC platform, or a certified SIEM/EDR. Do not expose it to a LAN, reverse proxy, tunnel or the public Internet. It does not protect against malicious code already running as the same Windows user, and local telemetry should not be treated as tamper-proof evidence.
 
