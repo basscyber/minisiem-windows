@@ -117,7 +117,9 @@ def _validated_export_options(allowed_formats):
             end = end.astimezone(timezone.utc).replace(tzinfo=None)
         if start is not None and end is not None and start > end:
             return None, None, None, (jsonify({"error": "start_must_not_exceed_end"}), 400)
-    except ValueError:
+    except (ValueError, OverflowError):
+        # Extreme dates with a UTC offset overflow during UTC normalization
+        # (e.g. year 1 at +14:00). Treat them as invalid, never as a 500.
         return None, None, None, (jsonify({"error": "invalid_datetime_filter"}), 400)
     return fmt, start, end, None
 

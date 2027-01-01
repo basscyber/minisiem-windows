@@ -43,21 +43,22 @@ class LoginThrottle:
         self._lock = threading.Lock()
         self._failures: dict[str, deque[float]] = {}
 
-    def blocked(self, key: str) -> bool:
-        now = self._clock()
-        with self._lock:
-            events = self._failures.setdefault(key, deque())
-            while events and now - events[0] >= LOGIN_WINDOW_SECONDS:
-                events.popleft()
-            return len(events) >= LOGIN_MAX_FAILURES and now - events[-1] < LOGIN_LOCK_SECONDS
+    def admit(self, key: str) -> bool:
+        """Atomically check the lock and reserve one attempt before verification.
 
-    def fail(self, key: str) -> None:
+        Recording the attempt under the same lock as the check means concurrent
+        requests cannot all pass the check before any failure is recorded.
+        A successful login clears the counter via clear().
+        """
         now = self._clock()
         with self._lock:
             events = self._failures.setdefault(key, deque())
             while events and now - events[0] >= LOGIN_WINDOW_SECONDS:
                 events.popleft()
+            if len(events) >= LOGIN_MAX_FAILURES and now - events[-1] < LOGIN_LOCK_SECONDS:
+                return False
             events.append(now)
+            return True
 
     def clear(self, key: str) -> None:
         with self._lock:
@@ -343,14 +344,13 @@ def install_flask_security(
         if not csrf_token_matches(csrf_token, request.form.get("csrf_token", "")):
             abort(403)
         key = request.remote_addr or "unknown"
-        if throttle.blocked(key):
+        if not throttle.admit(key):
             return render_template_string(
                 _LOGIN_TEMPLATE, csrf=_csrf_value(),
                 action=url_for("mini_siem_auth.login"),
                 error="Sign-in temporarily unavailable. Try again later.",
             ), 429
         if not verify_password(request.form.get("password", ""), verifier):
-            throttle.fail(key)
             return render_template_string(
                 _LOGIN_TEMPLATE, csrf=_csrf_value(),
                 action=url_for("mini_siem_auth.login"), error="Invalid credentials.",
